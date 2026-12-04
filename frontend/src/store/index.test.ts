@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { openingsApi } from './openingsApi';
-import { theoryApi } from './theoryApi';
+import { theoryApi } from '@/features/theory/api';
 import { setupStore, rootReducer, store } from './index';
 import { ui } from './slices';
 

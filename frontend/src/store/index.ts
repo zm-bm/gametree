@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 
 import { engine, ui, tree, nav } from './slices'
 import { openingsApi } from './openingsApi';
-import { theoryApi } from './theoryApi';
+import { theoryApi } from '@/features/theory/api';
 import { listenerMiddleware } from './listener';
 import { initializeEngine } from '../worker';
 

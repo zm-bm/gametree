@@ -37,7 +37,7 @@ vi.mock('@/features/Hud/Panels/EngineView', () => ({
   },
 }));
 
-vi.mock('@/features/Hud/Panels/PositionTheory/PositionTheory', () => ({
+vi.mock('@/features/theory/components/TheoryReader', () => ({
   default: () => {
     positionTheoryMock();
 

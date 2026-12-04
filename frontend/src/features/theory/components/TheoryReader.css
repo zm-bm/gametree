@@ -1,0 +1,107 @@
+.gt-position-theory {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.gt-position-theory-scrollable {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--gt-inspector-scroll-thumb) transparent;
+  overscroll-behavior-y: contain;
+}
+.gt-position-theory-scrollable:focus-visible {
+  outline: 1px solid var(--gt-accent);
+  outline-offset: -2px;
+}
+.gt-theory-reading-column {
+  max-width: 65ch;
+  margin-inline: auto;
+  font: 16px/1.55 var(--gt-font-heading);
+  color: var(--gt-text-primary);
+  overflow-wrap: break-word;
+}
+[data-theory-docked='true'] .gt-theory-reading-column {
+  font-size: 15px;
+}
+.gt-position-theory-snippets > * + * {
+  margin-top: 0.8em;
+}
+.gt-position-theory-snippets > .gt-position-theory-heading {
+  margin-top: 1.4em;
+  font: 600 19px/1.3 var(--gt-font-heading);
+}
+.gt-position-theory-snippets > :is(h4, h5, h6).gt-position-theory-heading {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.gt-position-theory-snippets > .gt-position-theory-heading + * {
+  margin-top: 0.45em;
+}
+.gt-position-theory-snippets > .gt-position-theory-heading:first-child {
+  margin-top: 0;
+}
+.gt-position-theory-list ul {
+  list-style: disc;
+  padding-left: 1.25em;
+}
+.gt-position-theory-list ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.gt-position-theory-list li + li,
+.gt-position-theory-list li > * + * {
+  margin-top: 0.25em;
+}
+.gt-position-theory-list li > :is(ul, ol) {
+  margin-top: 0.25em;
+}
+.gt-position-theory-list ul ul {
+  list-style-type: circle;
+}
+.gt-position-theory-snippets strong,
+.gt-position-theory-snippets b {
+  font-weight: 600;
+}
+.gt-position-theory-snippets code {
+  font: 0.85em var(--gt-font-data);
+}
+.gt-theory-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 8px;
+  padding-block: 4px;
+  font: 13px/1.4 var(--gt-font-body);
+  color: var(--gt-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gt-theory-source {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gt-inspector-divider);
+  font: 12px/1.5 var(--gt-font-body);
+  color: var(--gt-text-muted);
+}
+.gt-theory-source-context {
+  margin-top: 4px;
+}
+.gt-position-theory-source-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gt-theory-action:hover,
+.gt-position-theory-source-link:hover {
+  color: var(--gt-text-primary);
+}
+.gt-theory-action:focus-visible,
+.gt-position-theory-source-link:focus-visible {
+  outline: 2px solid var(--gt-accent);
+  outline-offset: 3px;
+}

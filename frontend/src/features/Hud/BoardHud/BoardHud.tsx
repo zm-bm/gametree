@@ -20,7 +20,7 @@ import ToggleOrientationButton from '@/features/Hud/Board/ToggleOrientationButto
 import './BoardHud.css';
 
 const EngineView = lazy(() => import('@/features/Hud/Panels/EngineView'));
-const PositionTheory = lazy(() => import('@/features/Hud/Panels/PositionTheory/PositionTheory'));
+const PositionTheory = lazy(() => import('@/features/theory/components/TheoryReader'));
 
 const stopBoardHudEvent = (event: SyntheticEvent<HTMLElement>) => {
   event.stopPropagation();

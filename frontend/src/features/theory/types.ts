@@ -1,18 +1,21 @@
-export type TheoryStrategy = 'fen-search' | 'exact-path' | 'none';
+type TheoryStrategy = 'equivalent-position' | 'exact-path' | 'none';
 
 export interface GetTheoryArgs {
   nodeId: string;
 }
 
-export type TheorySnippetKind = 'heading' | 'paragraph';
+type TheorySnippetKind = 'heading' | 'paragraph' | 'list';
 
 export interface TheorySnippet {
   kind: TheorySnippetKind;
+  level?: 2 | 3 | 4 | 5 | 6;
   text: string;
   html: string;
 }
 
 export interface TheoryLookupResult {
+  requestedNodeId: string;
+  sourceNodeId: string | null;
   snippets: TheorySnippet[];
   sourceTitle: string | null;
   sourceUrl: string | null;
@@ -21,6 +24,7 @@ export interface TheoryLookupResult {
 
 export type MediaWikiParseResponse = {
   parse?: {
+    title?: string;
     text?: {
       '*': string;
     };
