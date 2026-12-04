@@ -4,8 +4,8 @@
         <g id="f">
             <g id="e">
                 <g id="d">
-                    <path id="a" fill="#e5e7eb" d="M0 0h1v1H0z" />
-                    <path id="b" fill="#9ca3af" d="M0 1h1v1H0z" />
+                    <path id="a" fill="#eeeade" d="M0 0h1v1H0z" />
+                    <path id="b" fill="#9aa79c" d="M0 1h1v1H0z" />
                     <use x:href="#a" x="1" y="1" href="#a" />
                     <use x:href="#b" x="1" y="-1" href="#b" />
                     <use x:href="#c" x="-1" y="1" href="#c" />

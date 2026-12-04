@@ -6,7 +6,7 @@ import { Config } from 'chessground/config';
 import { cn } from '@/shared/cn';
 import { useBoardSize } from '@/shared/hooks/useBoardSize';
 import PromotionOverlay from '../PromotionOverlay';
-import "./chessground.base.css";
+import "chessground/assets/chessground.base.css";
 import "./chessground.board.css";
 import "./chessground.pieces.css";
 
