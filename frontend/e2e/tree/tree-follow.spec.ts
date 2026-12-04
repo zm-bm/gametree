@@ -4,6 +4,20 @@ import { currentPath } from '../support/exploration';
 import { settleCamera, treeTransform, treeControlBounds } from '../support/tree';
 import { goToStart } from '../support/workspace';
 
+test(`node focus returns after moving between the node and its disclosure`, async ({ page }) => {
+  await boot(page);
+  await settleCamera(page);
+
+  const current = page.locator('.gt-tree-node[data-current="true"]');
+
+  await current.click();
+  await expect(current).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(current).toBeFocused();
+  expect(await current.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+});
+
 for (const { viewport, theme } of interactionProfiles) {
   test.describe(`vertical following ${viewport.width} ${theme}`, () => {
     test.use({ viewport });

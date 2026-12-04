@@ -69,6 +69,15 @@ describe('TreeNode', () => {
     expect(screen.getByText('bxa8=N')).toBeInTheDocument();
     expect(Number(box.getAttribute('width'))).toBeGreaterThan(shortWidth);
     expect(box).toHaveAttribute('height', shortHeight);
+
+    const width = Number(box.getAttribute('width'));
+
+    const mark = container.querySelector('[data-continuation-mark]')!;
+    const markX = Number(mark.getAttribute('transform')!.match(/translate\(([^,]+)/)![1]);
+    const targetWidth = Number(container.querySelector('rect')!.getAttribute('width'));
+
+    expect(markX).toBeGreaterThan(width / 2);
+    expect(markX).toBeLessThan(targetWidth / 2);
   });
 
   it('selects the move and keeps the board synchronized when clicked', () => {

@@ -1,3 +1,26 @@
+.gt-tree-fold-control {
+  color: var(--gt-text-muted);
+  cursor: pointer;
+  outline: none;
+}
+.gt-tree-fold-control:hover {
+  color: var(--gt-text-primary);
+}
+.gt-tree-fold-control:focus-visible:not([data-pointer-focus]) > .gt-tree-fold-target {
+  stroke: var(--gt-current-node-border);
+  stroke-width: 1.5;
+}
+@media (hover: hover) {
+  .gt-tree-fold-control[data-folded='false'] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .gt-tree-node-group:hover > .gt-tree-fold-control,
+  .gt-tree-node-group:focus-within > .gt-tree-fold-control {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .gt-tree-node:focus {
   outline: none;
 }
