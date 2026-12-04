@@ -25,12 +25,12 @@ vi.mock('react-redux', () => ({
   useSelector: vi.fn((selector: (state: unknown) => unknown) => selector({})),
 }));
 
-import { frameTreePointInSafeArea } from '@/features/tree/lib/safeAreaCamera';
+import { frameTreePointInSafeArea } from '@/features/tree/lib/hudSafeAreaCamera';
 import {
   PAN_TARGET_X_RATIO,
   PAN_TARGET_Y_RATIO,
-  useTreeNavigation,
-} from './useTreeNavigation';
+  useHudTreeNavigation,
+} from './useHudTreeNavigation';
 
 const makeMatrix = (): TransformMatrix => ({
   translateX: 10,
@@ -41,7 +41,7 @@ const makeMatrix = (): TransformMatrix => ({
   skewY: 0,
 });
 
-describe('useTreeNavigation integration scenarios', () => {
+describe('useHudTreeNavigation integration scenarios', () => {
   beforeEach(() => {
     mockCurrentId = '';
     mockCurrentNode = null;
@@ -65,7 +65,7 @@ describe('useTreeNavigation integration scenarios', () => {
     };
 
     const { result, rerender } = renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,
@@ -135,7 +135,7 @@ describe('useTreeNavigation integration scenarios', () => {
     };
 
     renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,

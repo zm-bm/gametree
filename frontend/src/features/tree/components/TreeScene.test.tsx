@@ -10,7 +10,7 @@ import type { TreeContainerProps } from './TreeContainer';
 const updateSpringMock = vi.fn();
 const handleZoomMock = vi.fn();
 const centerCurrentMock = vi.fn();
-const useTreeNavigationMock = vi.fn((_: unknown) => ({
+const useHudTreeNavigationMock = vi.fn((_: unknown) => ({
   spring: { x: 1 },
   updateSpring: updateSpringMock,
   handleZoom: handleZoomMock,
@@ -53,7 +53,7 @@ vi.mock('@/store/openingsApi', () => ({
 }));
 
 vi.mock('../hooks', () => ({
-  useTreeNavigation: (args: unknown) => useTreeNavigationMock(args),
+  useHudTreeNavigation: (args: unknown) => useHudTreeNavigationMock(args),
 }));
 
 vi.mock('./TreeContainer', () => ({
@@ -133,7 +133,7 @@ const makeRect = (left: number, top: number, right: number, bottom: number) => (
 
 describe('TreeScene', () => {
   beforeEach(() => {
-    useTreeNavigationMock.mockClear();
+    useHudTreeNavigationMock.mockClear();
     useGetNodesQueryMock.mockClear();
     updateSpringMock.mockClear();
     handleZoomMock.mockClear();
@@ -149,7 +149,7 @@ describe('TreeScene', () => {
     renderTree();
 
     expect(useGetNodesQueryMock).toHaveBeenCalledWith({ nodeId: 'e2e4' });
-    expect(useTreeNavigationMock).toHaveBeenCalledWith(
+    expect(useHudTreeNavigationMock).toHaveBeenCalledWith(
       expect.objectContaining({ width: 900, height: 500, safeAreaRects: [] })
     );
 
@@ -233,7 +233,7 @@ describe('TreeScene', () => {
 
     renderTree();
 
-    const lastCall = useTreeNavigationMock.mock.calls.at(-1);
+    const lastCall = useHudTreeNavigationMock.mock.calls.at(-1);
     expect(lastCall).toBeDefined();
     expect(lastCall?.[0]).toEqual(
       expect.objectContaining({

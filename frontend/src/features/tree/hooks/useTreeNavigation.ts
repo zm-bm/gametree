@@ -1,182 +1,213 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useSelector } from 'react-redux';
-import { TransformMatrix } from '@visx/zoom/lib/types';
-import { HierarchyPointNode } from '@visx/hierarchy/lib/types';
-import { useSpring } from '@react-spring/web';
-
-import { TreeViewNode, TreeZoom } from '@/types';
-import { RootState } from '@/store';
-import { selectCurrentId, selectCurrentNode } from '@/store/selectors';
-import { zoomAtPoint } from '@/features/tree/lib/svgMath';
+import { useAppSelector } from '@/app/hooks';
 import {
-  frameTreePointInSafeArea,
-  projectTreePoint,
-  type SafeAreaReservedRect,
-} from '@/features/tree/lib/safeAreaCamera';
+  selectCurrentId,
+  selectFoldedBranchIds,
+  selectTreeNodeMap,
+} from '@/features/exploration/selectors';
+import {
+  initialCameraState,
+  planCamera,
+  planCameraIntent,
+  shiftTranslation,
+  type CameraIntent,
+  type CameraPlan,
+} from '@/features/tree/lib/camera';
+import type { SafeAreaReservedRect } from '@/features/tree/lib/safeAreaCamera';
+import type { Point } from '@/features/tree/lib/svgMath';
+import { selectCurrentLayoutNode, selectTreeLayout } from '@/features/tree/selectors';
+import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
+import type { TransformMatrix } from '@visx/zoom/lib/types';
+import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 
-export const SPRING_CONFIG = {
-  tension: 150,
-  friction: 26,
-  clamp: true,
-} as const;
+const EMPTY_RECTS: SafeAreaReservedRect[] = [];
+// Critically damped motion. At 26/s a pan from rest covers 95% of its distance in ~180ms.
+const PAN_RATE = 26;
 
-export const ZOOM_BUTTON_SCALE_STEP = 1.3;
-export const PAN_TARGET_X_RATIO = 1 / 3;
-export const PAN_TARGET_Y_RATIO = 1 / 2;
+function advanceAxis(position: number, target: number, velocity: number, seconds: number) {
+  const offset = position - target;
+  const slope = velocity + PAN_RATE * offset;
+  const decay = Math.exp(-PAN_RATE * seconds);
+  return {
+    position: target + (offset + slope * seconds) * decay,
+    velocity: (velocity - PAN_RATE * slope * seconds) * decay,
+  };
+}
 
-const EMPTY_SAFE_AREA_RECTS: SafeAreaReservedRect[] = [];
+interface CameraPort {
+  initialTransformMatrix: TransformMatrix;
+  setTransformMatrix(matrix: TransformMatrix): void;
+}
 
-export interface Props {
-  zoom: TreeZoom;
+interface TreeNavigationOptions {
+  zoom: CameraPort;
   transformRef: React.MutableRefObject<TransformMatrix>;
   width: number;
   height: number;
   safeAreaRects?: SafeAreaReservedRect[];
+  viewportRef?: RefObject<HTMLElement>;
 }
-
-const getNodeTreePoint = (node: HierarchyPointNode<TreeViewNode>) => ({
-  x: node.y,
-  y: node.x,
-});
-
-const getSafeAreaKey = (rects: SafeAreaReservedRect[]) =>
-  rects
-    .map((rect) => [
-      rect.id,
-      rect.left,
-      rect.top,
-      rect.right,
-      rect.bottom,
-      rect.edges.join('|'),
-      rect.margin ?? '',
-    ].join(':'))
-    .join(';');
 
 export function useTreeNavigation({
   zoom,
   transformRef,
   width,
   height,
-  safeAreaRects = EMPTY_SAFE_AREA_RECTS,
-}: Props) {
-  const currentId = useSelector((s: RootState) => selectCurrentId(s));
-  const currentNode = useSelector((s: RootState) => selectCurrentNode(s));
-  const followCurrentRef = useRef(true);
-  const lastCurrentPosRef = useRef<{ id: string; x: number; y: number } | null>(null);
-  const lastViewportKeyRef = useRef('');
-  const lastSafeAreaKeyRef = useRef('');
-  const viewport = useMemo(() => ({ width, height }), [width, height]);
-  const viewportKey = `${width}|${height}`;
-  const safeAreaKey = getSafeAreaKey(safeAreaRects);
+  safeAreaRects = EMPTY_RECTS,
+  viewportRef,
+}: TreeNavigationOptions) {
+  const currentId = useAppSelector(selectCurrentId);
+  const node = useAppSelector(selectCurrentLayoutNode);
+  const layout = useAppSelector(selectTreeLayout);
+  const data = useAppSelector(selectTreeNodeMap);
+  const folded = useAppSelector(selectFoldedBranchIds);
 
-  // React-spring, used for animating zoom and pan
-  const [, spring] = useSpring<TransformMatrix>(() => ({
-    ...zoom.initialTransformMatrix,
-    config: SPRING_CONFIG,
-    onChange: ({ value }) => zoom.setTransformMatrix(value as TransformMatrix),
-  }));
+  const foldKey = useMemo(() => JSON.stringify(Object.keys(folded).sort()), [folded]);
 
-  const startFromCurrentTransform = useCallback((nextTransform: TransformMatrix) => {
-    spring.stop();
-    spring.start({
-      from: transformRef.current,
-      to: nextTransform,
-      config: SPRING_CONFIG,
-    });
-  }, [spring, transformRef]);
+  const cameraState = useRef(initialCameraState());
+  const pan = useRef<{ frame: number; target: TransformMatrix } | null>(null);
+  const reducedMotion = useReducedMotion();
 
-  // Update spring with current transform when transform changes
-  const updateSpring = useCallback(() => {
-    // Manual pan/drag means user is exploring and camera should stop auto-following.
-    followCurrentRef.current = false;
-    spring.stop();
-    spring.set(transformRef.current);
-  }, [spring, transformRef]);
-
-  const frameNode = useCallback((node: HierarchyPointNode<TreeViewNode>, baseTransform = transformRef.current) => {
-    const nextTransform = frameTreePointInSafeArea(
-      baseTransform,
-      viewport,
-      getNodeTreePoint(node),
+  const view = useMemo(
+    () => ({
+      width,
+      height,
+      currentId,
+      node,
+      layout,
+      data,
+      controls: safeAreaRects,
+      foldKey,
+      initialScale: {
+        x: zoom.initialTransformMatrix.scaleX,
+        y: zoom.initialTransformMatrix.scaleY,
+      },
+    }),
+    [
+      width,
+      height,
+      currentId,
+      node,
+      layout,
+      data,
       safeAreaRects,
-      { xRatio: PAN_TARGET_X_RATIO, yRatio: PAN_TARGET_Y_RATIO },
-    );
-    startFromCurrentTransform(nextTransform);
-  }, [safeAreaRects, startFromCurrentTransform, transformRef, viewport]);
+      foldKey,
+      zoom.initialTransformMatrix.scaleX,
+      zoom.initialTransformMatrix.scaleY,
+    ],
+  );
 
-  // Handle zooming in and out
-  const handleZoom = useCallback((direction: 'in' | 'out') => {
-    const scaleMultiplier = direction === 'in'
-      ? ZOOM_BUTTON_SCALE_STEP
-      : (1 / ZOOM_BUTTON_SCALE_STEP);
-    const pointNode = currentNode as HierarchyPointNode<TreeViewNode> | null;
-    const currentPoint = pointNode ? getNodeTreePoint(pointNode) : null;
-    const focus = currentPoint
-      ? projectTreePoint(transformRef.current, currentPoint)
-      : { x: width / 2, y: height / 2 };
-    const zoomedTransform = zoomAtPoint(
-      transformRef.current,
-      focus,
-      scaleMultiplier,
-    );
-    const nextTransform = currentPoint
-      ? frameTreePointInSafeArea(
-          zoomedTransform,
-          viewport,
-          currentPoint,
-          safeAreaRects,
-          { xRatio: PAN_TARGET_X_RATIO, yRatio: PAN_TARGET_Y_RATIO },
-        )
-      : zoomedTransform;
+  const setTransformMatrix = zoom.setTransformMatrix;
+  const apply = useCallback(
+    (matrix: TransformMatrix) => {
+      transformRef.current = matrix;
+      setTransformMatrix(matrix);
+    },
+    [transformRef, setTransformMatrix],
+  );
 
-    startFromCurrentTransform(nextTransform);
-  }, [currentNode, safeAreaRects, startFromCurrentTransform, transformRef, viewport, width, height]);
+  const stopPan = useCallback(() => {
+    if (pan.current) {
+      cancelAnimationFrame(pan.current.frame);
+      pan.current = null;
+    }
+  }, []);
 
-  const centerCurrent = useCallback(() => {
-    if (!currentNode) return;
+  useLayoutEffect(() => stopPan, [stopPan]);
+  useLayoutEffect(() => {
+    if (reducedMotion && pan.current) {
+      const { target } = pan.current;
+      stopPan();
+      apply(target);
+    }
+  }, [reducedMotion, stopPan, apply]);
 
-    followCurrentRef.current = true;
-    frameNode(currentNode as HierarchyPointNode<TreeViewNode>);
-  }, [currentNode, frameNode]);
-
-  // Follow the current node while in "follow" mode:
-  // - currentId change => always pan and re-enable follow
-  // - same currentId but coords changed (layout/data update) => pan only if following
-  // - viewport resize => reframe even after manual exploration
-  useEffect(() => {
-    if (currentNode) {
-      const pointNode = currentNode as HierarchyPointNode<TreeViewNode>;
-      const currentPos = {
-        id: pointNode.data.id,
-        x: pointNode.x,
-        y: pointNode.y,
-      };
-      const lastPos = lastCurrentPosRef.current;
-      const idChanged = !lastPos || lastPos.id !== currentPos.id;
-      const positionChanged = !idChanged && (lastPos.x !== currentPos.x || lastPos.y !== currentPos.y);
-      const viewportChanged = lastViewportKeyRef.current !== viewportKey;
-      const safeAreaChanged = lastSafeAreaKeyRef.current !== safeAreaKey;
-
-      if (idChanged || viewportChanged) {
-        followCurrentRef.current = true;
-        frameNode(pointNode);
-      } else if (positionChanged && followCurrentRef.current) {
-        frameNode(pointNode);
-      } else if (safeAreaChanged && followCurrentRef.current) {
-        frameNode(pointNode);
+  const execute = useCallback(
+    ({ state, matrix: target, animatePan, layoutShift }: CameraPlan) => {
+      cameraState.current = state;
+      if (!target) return;
+      if (!animatePan || reducedMotion) {
+        stopPan();
+        apply(target);
+        return;
       }
 
-      lastCurrentPosRef.current = currentPos;
+      // Repacking changes world coordinates instantly. Keep the move at the
+      // same screen pixel, then continue toward the updated framing.
+      if (layoutShift) apply(shiftTranslation(transformRef.current, layoutShift));
+      if (pan.current) {
+        pan.current.target = target;
+        return;
+      }
+      const from = transformRef.current;
+      if (from.translateX === target.translateX && from.translateY === target.translateY) return;
+      let last = performance.now();
+      let vx = 0;
+      let vy = 0;
+      const tick = (now: number) => {
+        const seconds = Math.max(0, (now - last) / 1000);
+        last = now;
+        const current = transformRef.current;
+        const goal = active.target;
+        const x = advanceAxis(current.translateX, goal.translateX, vx, seconds);
+        const y = advanceAxis(current.translateY, goal.translateY, vy, seconds);
+        vx = x.velocity;
+        vy = y.velocity;
+        if (
+          Math.hypot(x.position - goal.translateX, y.position - goal.translateY) < 0.25 &&
+          Math.hypot(vx, vy) < 5
+        ) {
+          pan.current = null;
+          apply(goal);
+          return;
+        }
+        active.frame = requestAnimationFrame(tick);
+        apply({ ...goal, translateX: x.position, translateY: y.position });
+      };
+      const active = { target, frame: requestAnimationFrame(tick) };
+      pan.current = active;
+    },
+    [apply, reducedMotion, stopPan, transformRef],
+  );
+
+  useLayoutEffect(() => {
+    // ResizeObserver reports the new size after the layout commit. Avoid camera
+    // work against the old canvas while a tray/dock/filter transition settles.
+    const actual = viewportRef?.current?.getBoundingClientRect();
+
+    if (
+      actual &&
+      (Math.abs(actual.width - width) > 0.5 || Math.abs(actual.height - height) > 0.5)
+    ) {
+      return;
     }
 
-    lastViewportKeyRef.current = viewportKey;
-    lastSafeAreaKeyRef.current = safeAreaKey;
-  }, [currentId, currentNode, frameNode, safeAreaKey, viewportKey]);
+    const previous = cameraState.current;
+    if (previous.foldKey !== view.foldKey) stopPan();
+    // Refine the planned destination as replies load, independently of how
+    // far along the pan happens to be when the response arrives.
+    const basis =
+      previous.anchor?.id === view.node?.id && pan.current
+        ? pan.current.target
+        : transformRef.current;
+    execute(planCamera(previous, view, basis));
+  }, [execute, view, transformRef, viewportRef, width, height, stopPan]);
+
+  const intent = useCallback(
+    (command: CameraIntent) => {
+      if (command.kind !== 'center') stopPan();
+      execute(planCameraIntent(cameraState.current, view, transformRef.current, command));
+    },
+    [execute, stopPan, view, transformRef],
+  );
 
   return {
-    spring,
-    updateSpring,
-    handleZoom,
-    centerCurrent,
+    interruptCamera: useCallback(() => intent({ kind: 'manual' }), [intent]),
+    centerCurrent: useCallback(() => intent({ kind: 'center' }), [intent]),
+    revealCurrent: useCallback(() => intent({ kind: 'reveal' }), [intent]),
+    handleZoom: useCallback(
+      (direction: 'in' | 'out') => intent({ kind: direction === 'in' ? 'zoom-in' : 'zoom-out' }),
+      [intent],
+    ),
+    panTo: useCallback((point: Point) => intent({ kind: 'pan', point }), [intent]),
   };
 }

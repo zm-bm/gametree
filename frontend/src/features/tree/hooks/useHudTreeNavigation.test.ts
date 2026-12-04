@@ -30,13 +30,13 @@ import {
   frameTreePointInSafeArea,
   projectTreePoint,
   type SafeAreaReservedRect,
-} from '@/features/tree/lib/safeAreaCamera';
+} from '@/features/tree/lib/hudSafeAreaCamera';
 import {
   PAN_TARGET_X_RATIO,
   PAN_TARGET_Y_RATIO,
   ZOOM_BUTTON_SCALE_STEP,
-  useTreeNavigation,
-} from './useTreeNavigation';
+  useHudTreeNavigation,
+} from './useHudTreeNavigation';
 
 const makeMatrix = (): TransformMatrix => ({
   translateX: 10,
@@ -47,7 +47,7 @@ const makeMatrix = (): TransformMatrix => ({
   skewY: 0,
 });
 
-describe('useTreeNavigation', () => {
+describe('useHudTreeNavigation', () => {
   beforeEach(() => {
     mockCurrentId = '';
     mockCurrentNode = null;
@@ -64,7 +64,7 @@ describe('useTreeNavigation', () => {
     };
 
     const { result } = renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,
@@ -88,7 +88,7 @@ describe('useTreeNavigation', () => {
     };
 
     const { result } = renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,
@@ -130,7 +130,7 @@ describe('useTreeNavigation', () => {
     };
 
     renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,
@@ -169,7 +169,7 @@ describe('useTreeNavigation', () => {
     };
 
     const { rerender } = renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,
@@ -219,7 +219,7 @@ describe('useTreeNavigation', () => {
     };
 
     const { result, rerender } = renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,
@@ -269,7 +269,7 @@ describe('useTreeNavigation', () => {
     };
 
     renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,
@@ -310,7 +310,7 @@ describe('useTreeNavigation', () => {
 
     const { result, rerender } = renderHook(
       ({ width, height }) =>
-        useTreeNavigation({
+        useHudTreeNavigation({
           zoom: zoom as never,
           transformRef,
           width,
@@ -370,7 +370,7 @@ describe('useTreeNavigation', () => {
     };
 
     const { result } = renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,
@@ -422,7 +422,7 @@ describe('useTreeNavigation', () => {
     };
 
     const { result, rerender } = renderHook(() =>
-      useTreeNavigation({
+      useHudTreeNavigation({
         zoom: zoom as never,
         transformRef,
         width: 300,

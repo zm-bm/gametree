@@ -4,11 +4,11 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { openingsApi } from '@/store/openingsApi';
 import { selectCurrentId, selectTree } from '@/store/selectors';
-import type { SafeAreaEdge, SafeAreaReservedRect } from '@/features/tree/lib/safeAreaCamera';
+import type { SafeAreaEdge, SafeAreaReservedRect } from '@/features/tree/lib/hudSafeAreaCamera';
 import { TreeContainer } from './TreeContainer';
 import { SVGDefs } from './SVGDefs';
 import { TreeGrid } from './TreeGrid';
-import { useTreeNavigation } from '../hooks';
+import { useHudTreeNavigation } from '../hooks';
 import { TreeZoomControls, TreeHelp, TreeDPad, TreeMinimap, TreeErrorOverlays, TreeSettings } from './Overlays';
 import { TreeDimensionsContext, ZoomContext } from '../context';
 
@@ -132,7 +132,7 @@ export const TreeScene = () => {
     updateSpring,
     handleZoom,
     centerCurrent,
-  } = useTreeNavigation({ zoom, transformRef, width, height, safeAreaRects });
+  } = useHudTreeNavigation({ zoom, transformRef, width, height, safeAreaRects });
   const {
     isError,
     isFetching,
