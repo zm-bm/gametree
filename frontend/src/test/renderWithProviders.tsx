@@ -1,43 +1,39 @@
-import React, { PropsWithChildren } from 'react';
-import { render } from '@testing-library/react';
+import { createTestServices } from '@/test/services';
 import type { RenderOptions } from '@testing-library/react';
+import { render } from '@testing-library/react';
+import React, { PropsWithChildren } from 'react';
 import { Provider } from 'react-redux';
+import { registerTestDisposal } from './disposal';
 
-import type { AppStore, PreloadedState } from '../store';
-import { setupStore } from '../store';
+import type { AppStore, PreloadedState } from '@/app/store';
+import { createAppStore, rootReducer } from '@/app/store';
 
 type StrictPreloadedState = NonNullable<PreloadedState>;
+
 export type TestPreloadedState = {
-  engine?: Partial<StrictPreloadedState['engine']>;
-  ui?: Partial<StrictPreloadedState['ui']>;
-  tree?: Partial<StrictPreloadedState['tree']>;
-  nav?: StrictPreloadedState['nav'];
+  [K in 'engine' | 'workspace' | 'exploration']?: Partial<StrictPreloadedState[K]>;
 };
 
 export function mergePreloadedState(preloadedState: TestPreloadedState = {}): PreloadedState {
-  const defaultPreloadedState = setupStore().getState();
+  const defaults = rootReducer(undefined, { type: '@@INIT' });
 
   return {
-    ...defaultPreloadedState,
-    ...preloadedState,
-    engine: {
-      ...defaultPreloadedState.engine,
-      ...preloadedState.engine,
-    },
-    ui: {
-      ...defaultPreloadedState.ui,
-      ...preloadedState.ui,
-    },
-    tree: {
-      ...defaultPreloadedState.tree,
-      ...preloadedState.tree,
-    },
-    nav: preloadedState.nav ?? defaultPreloadedState.nav,
+    ...defaults,
+    engine: { ...defaults.engine, ...preloadedState.engine },
+    workspace: { ...defaults.workspace, ...preloadedState.workspace },
+    exploration: { ...defaults.exploration, ...preloadedState.exploration },
   };
 }
 
-export function setupTestStore(preloadedState?: TestPreloadedState) {
-  return setupStore(mergePreloadedState(preloadedState));
+export function setupTestStore(
+  preloadedState?: TestPreloadedState,
+  services = createTestServices(),
+) {
+  const runtime = createAppStore(services, mergePreloadedState(preloadedState));
+
+  registerTestDisposal(runtime.dispose);
+
+  return runtime.store;
 }
 
 export interface RenderOptionsWithStore extends Omit<RenderOptions, 'queries'> {
@@ -45,15 +41,8 @@ export interface RenderOptionsWithStore extends Omit<RenderOptions, 'queries'> {
   store?: AppStore;
 }
 
-export function renderWithProviders(
-  ui: React.ReactElement,
-  options: RenderOptionsWithStore = {}
-) {
-  const {
-    preloadedState = {},
-    store = setupTestStore(preloadedState),
-    ...renderOptions
-  } = options;
+export function renderWithProviders(ui: React.ReactElement, options: RenderOptionsWithStore = {}) {
+  const { preloadedState = {}, store = setupTestStore(preloadedState), ...renderOptions } = options;
 
   const Wrapper = ({ children }: PropsWithChildren) => (
     <Provider store={store}>{children}</Provider>
@@ -61,6 +50,6 @@ export function renderWithProviders(
 
   return {
     store,
-    ...render(ui, { wrapper: Wrapper, ...renderOptions })
+    ...render(ui, { wrapper: Wrapper, ...renderOptions }),
   };
 }

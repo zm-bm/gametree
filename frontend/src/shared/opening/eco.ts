@@ -1,6 +1,6 @@
-import eco from './eco.json';
+import eco from '@/shared/opening/eco.json';
 
-import { MovePath, OpeningBookEntry } from "@/types";
+import type { OpeningBookEntry } from '@/shared/opening/types';
 
 const book = eco as OpeningBookEntry[];
 const bookByUci = new Map<string, OpeningBookEntry>();
@@ -12,22 +12,27 @@ for (const entry of book) {
 }
 
 export function getECOByUciPath(uciPath: string) {
-  if (!uciPath) return null;
+  if (!uciPath) {
+    return null;
+  }
 
   let cursor = uciPath;
+
   while (cursor) {
     const ecoEntry = bookByUci.get(cursor);
-    if (ecoEntry) return ecoEntry;
+
+    if (ecoEntry) {
+      return ecoEntry;
+    }
 
     const pivot = cursor.lastIndexOf(',');
-    if (pivot === -1) return null;
+
+    if (pivot === -1) {
+      return null;
+    }
+
     cursor = cursor.slice(0, pivot);
   }
 
   return null;
-}
-
-export function getECO(path: MovePath) {
-  if (path.length === 0) return null;
-  return getECOByUciPath(path.map((move) => move.lan).join(','));
 }

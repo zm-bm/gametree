@@ -1,0 +1,59 @@
+.gt-engine-evaluation {
+  grid-area: evaluation;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--gt-inspector-panel);
+  border-bottom: 1px solid var(--gt-inspector-border);
+}
+.gt-engine-bar-track {
+  display: flex;
+  height: 100%;
+  width: 100%;
+}
+.gt-engine-bar-segment--white {
+  flex-shrink: 0;
+  background: var(--gt-inspector-eval-white);
+}
+.gt-engine-bar-segment--black {
+  flex-shrink: 0;
+  background: var(--gt-inspector-eval-black);
+}
+.gt-engine-bar-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gt-engine-bar-mark {
+  position: absolute;
+  inset-block: 0;
+  left: var(--gt-engine-mark-position);
+  width: 1px;
+  background: var(--gt-inspector-eval-mark);
+}
+.gt-engine-bar-mark[data-center='true'] {
+  background: var(--gt-inspector-eval-mark-center);
+}
+.gt-engine-evaluation[data-active='true'][data-available='false'][data-terminal='false'] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--gt-inspector-panel) 0 4px,
+    var(--gt-inspector-border) 4px 5px
+  );
+}
+/* Instruments own the near border; the rail owns only its tree-facing border. */
+[data-instrument-layout$='sidebar'] .gt-engine-evaluation {
+  border-bottom: 0;
+  border-right: 1px solid var(--gt-inspector-border);
+}
+[data-instrument-layout$='sidebar'] .gt-engine-bar-track {
+  flex-direction: column-reverse;
+}
+[data-instrument-layout$='sidebar'] .gt-engine-bar-mark {
+  inset-inline: 0;
+  top: var(--gt-engine-mark-position);
+  bottom: auto;
+  height: 1px;
+  width: auto;
+}

@@ -1,0 +1,64 @@
+/* tree shell */
+
+.gt-treeview {
+  @apply w-full overflow-hidden;
+  height: 100dvh;
+  background-color: var(--gt-tree-canvas);
+}
+
+.gt-treeview-canvas {
+  @apply w-full h-full relative overflow-hidden;
+  grid-area: tree;
+  min-height: 0;
+  min-width: 0;
+}
+
+.gt-tree-panel {
+  @apply border transition-colors overflow-hidden;
+  border-radius: 3px;
+  color: var(--gt-overlay-text-primary);
+  background-color: var(--gt-overlay-surface);
+  border-color: var(--gt-overlay-border);
+}
+
+.gt-treeview-hoverable:hover {
+  background-color: var(--gt-overlay-hover);
+}
+
+.gt-map-region {
+  container: tree-map / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 24px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.gt-map-region > .gt-treeview-canvas {
+  grid-area: 2 / 1;
+}
+.gt-app-workspace[data-instrument-layout='compact-top'] .gt-map-region {
+  grid-template-rows: minmax(0, 1fr) 24px;
+}
+.gt-app-workspace[data-instrument-layout='compact-top'] .gt-map-region > .gt-treeview-canvas {
+  grid-area: 1 / 1;
+}
+.gt-app-workspace[data-instrument-layout='compact-top'] .gt-map-header {
+  grid-area: 2 / 1;
+  border-bottom: 0;
+  border-top: 1px solid var(--gt-inspector-divider);
+}
+
+.gt-map-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  background: var(--gt-tree-canvas);
+  border-bottom: 1px solid var(--gt-inspector-divider);
+}
+.gt-map-header > .gt-tree-edge-key {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+}

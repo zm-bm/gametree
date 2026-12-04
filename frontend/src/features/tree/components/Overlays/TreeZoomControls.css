@@ -1,0 +1,62 @@
+.gt-camera-controls {
+  --gt-camera-size: 36px;
+  --gt-camera-gap: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gt-camera-gap);
+  width: max-content;
+}
+.gt-camera-controls button {
+  width: var(--gt-camera-size);
+  height: var(--gt-camera-size);
+  flex-shrink: 0;
+}
+.gt-camera-controls > button {
+  color: var(--gt-overlay-text-primary);
+  background: var(--gt-overlay-surface);
+  border-color: var(--gt-overlay-border);
+}
+.gt-camera-controls svg {
+  width: 14px;
+  height: 14px;
+}
+.gt-camera-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.gt-zoom-controls {
+  display: flex;
+  flex-direction: column;
+}
+.gt-zoom-controls > button:first-child {
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+.gt-zoom-controls > button + button {
+  border-top: 1px solid var(--gt-overlay-divider);
+  border-radius: 0 0 3px 3px;
+}
+[data-compact='true'] .gt-camera-controls {
+  --gt-camera-size: 28px;
+  --gt-camera-gap: 6px;
+}
+[data-compact='true'] .gt-camera-controls svg {
+  width: 12px;
+  height: 12px;
+}
+
+[data-horizontal='true'] .gt-camera-controls,
+[data-horizontal='true'] .gt-zoom-controls {
+  flex-direction: row;
+}
+[data-horizontal='true'] .gt-zoom-controls > button:first-child {
+  border-bottom: 1px solid var(--gt-overlay-border);
+  border-right: 0;
+  border-radius: 3px 0 0 3px;
+}
+[data-horizontal='true'] .gt-zoom-controls > button + button {
+  border-top-color: var(--gt-overlay-border);
+  border-left: 1px solid var(--gt-overlay-divider);
+  border-radius: 0 3px 3px 0;
+}

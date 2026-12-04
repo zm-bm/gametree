@@ -1,18 +1,26 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
+import React from 'react';
+import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-redux';
 
-import App from './App'
-import { store } from './store';
-import { initializeThemeSync } from './store/themeSync';
-import './styles/main.css'
+import App from '@/app/App';
+import { createBrowserRuntime } from '@/app/runtime';
+import '@/styles/main.css';
 
-initializeThemeSync(store.dispatch);
+const runtime = createBrowserRuntime();
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const root = ReactDOM.createRoot(document.getElementById('root')!);
+
+root.render(
   <React.StrictMode>
-    <Provider store={store}>
+    <Provider store={runtime.store}>
       <App />
     </Provider>
   </React.StrictMode>,
 );
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    root.unmount();
+    runtime.dispose();
+  });
+}

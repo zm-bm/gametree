@@ -188,3 +188,7 @@ backend/data/
 !*.tfvars.example
 crash.log
 crash.*.log
+
+# Local browser regression artifacts
+frontend/playwright-report/
+frontend/test-results/

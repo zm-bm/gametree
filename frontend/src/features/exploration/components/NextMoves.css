@@ -1,0 +1,208 @@
+.gt-child-comparison {
+  width: 100%;
+  min-height: 0;
+  border-top: 1px solid var(--gt-inspector-divider);
+  color: var(--gt-inspector-label);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.gt-child-comparison-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px var(--gt-instrument-inset, 8px);
+  gap: 8px;
+}
+.gt-child-comparison-header > div,
+.gt-child-move-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.gt-child-comparison h2 {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gt-text-primary);
+}
+.gt-child-comparison h2:focus {
+  outline: none;
+}
+.gt-child-recovery {
+  padding: 6px;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  font-size: 10px;
+  line-height: 14px;
+}
+.gt-child-retry {
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--gt-accent-border);
+  border-radius: 2px;
+  color: var(--gt-accent);
+}
+.gt-child-retry:focus-visible {
+  outline: 2px solid var(--gt-accent);
+  outline-offset: -2px;
+}
+.gt-child-retry[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: wait;
+}
+.gt-recorded-games-caption {
+  font: 12px/14px var(--gt-font-data);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gt-child-columns,
+.gt-child-row {
+  padding-inline: var(--gt-instrument-inset, 8px);
+}
+.gt-child-columns {
+  padding-block: 0 6px;
+  font-size: 11px;
+}
+.gt-outcome-legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+.gt-outcome-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gt-outcome-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px var(--gt-text-muted);
+}
+.gt-outcome-white {
+  background: var(--gt-outcome-white);
+}
+.gt-outcome-draw {
+  background: var(--gt-outcome-draw);
+}
+.gt-outcome-black {
+  background: var(--gt-outcome-black);
+}
+.gt-child-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gt-child-list > p {
+  padding: 8px;
+  font-size: 11px;
+}
+.gt-child-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  width: 100%;
+  padding-block: 6px;
+  min-height: 56px;
+  border-top: 1px solid var(--gt-inspector-divider);
+  text-align: left;
+}
+.gt-child-row:hover,
+.gt-child-row:focus-visible {
+  background: var(--gt-accent-soft);
+}
+.gt-child-move {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--gt-text-primary);
+  font-family: var(--gt-font-data);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gt-child-frequency {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-child-game-count,
+.gt-child-frequency small {
+  color: var(--gt-inspector-label);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gt-child-results {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.gt-result-bar > i {
+  box-shadow: inset 0 0 0 0.5px var(--gt-text-muted);
+}
+.gt-result-bar {
+  display: flex;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.gt-result-values {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.gt-result-values > span {
+  white-space: nowrap;
+}
+.gt-child-recovery[data-retained='true'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--gt-inspector-divider);
+}
+.gt-child-comparison:focus-visible {
+  outline: 2px solid var(--gt-accent);
+  outline-offset: -2px;
+}
+.gt-child-columns[hidden],
+.gt-child-list[hidden] {
+  display: none;
+}
+
+.gt-child-comparison[data-presentation='compact'] {
+  border: 0;
+}
+[data-presentation='compact'] .gt-child-comparison-header {
+  min-height: 28px;
+  padding: 0 0 0 6px;
+  gap: 2px;
+}
+[data-presentation='compact'] .gt-child-comparison-header > div {
+  flex-shrink: 0;
+}
+[data-presentation='compact'] h2 {
+  font-size: 12px;
+}
+[data-presentation='compact'] .gt-child-row {
+  min-height: 48px;
+  padding: 3px 6px;
+  gap: 2px 4px;
+}
+[data-presentation='compact'] :is(.gt-child-frequency, .gt-result-values) {
+  font-size: 11px;
+}

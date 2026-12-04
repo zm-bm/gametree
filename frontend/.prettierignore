@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-ssr/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+src/shared/opening/eco.json
+public/
+src/features/board/chessground.pieces.css
+**/*.md

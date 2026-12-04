@@ -1,0 +1,25 @@
+/* app shell */
+
+.gt-app {
+  @apply w-full h-full min-h-screen max-h-screen;
+}
+
+.gt-app-shell {
+  @apply w-full h-full;
+}
+
+.gt-app-workspace {
+  @apply relative h-full w-full overflow-hidden;
+  --gt-boundary-rail: 6px;
+  display: grid;
+  grid-template-areas: 'instrument' 'evaluation' 'tree';
+  grid-template-rows: auto var(--gt-boundary-rail) minmax(0, 1fr);
+}
+.gt-app-workspace[data-instrument-layout='compact-top'] > .gt-board-hud-region {
+  max-height: max(96px, calc(100dvh - 192px - var(--gt-boundary-rail)));
+}
+.gt-app-workspace[data-instrument-layout$='sidebar'] {
+  grid-template-areas: 'instrument evaluation tree';
+  grid-template-columns: 320px var(--gt-boundary-rail) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}

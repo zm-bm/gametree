@@ -1,30 +1,43 @@
-import { afterAll, afterEach, beforeAll, vi } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import '@testing-library/react/dont-cleanup-after-each';
 import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { disposeTestStores } from './disposal';
 
-beforeAll(() => {
+beforeEach(() => {
   class ResizeObserverMock {
     observe = vi.fn();
     unobserve = vi.fn();
     disconnect = vi.fn();
   }
 
-  const NativeRequest = globalThis.Request;
-  class TestRequest extends NativeRequest {
-    constructor(input: RequestInfo | URL, init?: RequestInit) {
-      super(input, init ? { ...init, signal: undefined } : init);
-    }
-  }
-
   vi.stubGlobal('ResizeObserver', ResizeObserverMock);
-  vi.stubGlobal('Request', TestRequest);
+
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
 });
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
-
-afterAll(() => {
-  vi.unstubAllGlobals();
+  // Unmount and dispose while the test's timers and browser boundaries still exist.
+  try {
+    cleanup();
+  } finally {
+    try {
+      disposeTestStores();
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      vi.clearAllMocks();
+      localStorage.clear();
+      sessionStorage.clear();
+    }
+  }
 });

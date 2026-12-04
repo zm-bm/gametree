@@ -1,0 +1,78 @@
+.gt-workspace-region {
+  grid-area: tree;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+.gt-workspace-body {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+}
+.gt-workspace-tree {
+  grid-area: 1 / 1;
+  min-height: 0;
+  min-width: 0;
+}
+.gt-workspace-tree[data-hidden='true'] {
+  visibility: hidden;
+}
+.gt-tool-pane {
+  grid-area: 1 / 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--gt-inspector-surface);
+  color: var(--gt-text-primary);
+  outline: none;
+}
+.gt-tool-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--gt-inspector-border);
+}
+.gt-tool-header h2 {
+  font: 16px var(--gt-font-heading);
+}
+.gt-tool-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.gt-tool-source {
+  font: 11px var(--gt-font-body);
+  color: var(--gt-inspector-label);
+}
+.gt-tool-header button {
+  width: 32px;
+  height: 32px;
+  font-size: 22px;
+}
+.gt-tool-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gt-tool-loading {
+  padding: 16px;
+  font-size: 12px;
+}
+.gt-workspace-body[data-theory-docked='true'][data-theory-open='true'] {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+.gt-workspace-body[data-theory-docked='true'] > .gt-tool-pane {
+  grid-area: 1 / 2;
+  border-left: 1px solid var(--gt-inspector-border);
+}
+
+.gt-tool-header button:focus-visible {
+  outline: 2px solid var(--gt-accent);
+  outline-offset: -2px;
+}
