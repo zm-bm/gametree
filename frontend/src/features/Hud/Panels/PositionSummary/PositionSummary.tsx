@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useSelector } from "react-redux";
 
 import { useHoverIntent } from "@/features/Hud/hooks/useHoverIntent";
-import { useOpeningEntry } from "@/features/Hud/hooks/useOpeningEntry";
+import { useOpeningEntry } from "@/features/exploration/hooks/useOpeningEntry";
 import { buildMoveLineTokens, formatMoveLine, getSanHistoryFromPathId } from "@/shared/chess";
 import { cn } from "@/shared/cn";
 import { RootState } from "@/store";

@@ -1,0 +1,39 @@
+.gt-position-summary-line {
+  min-width: 0;
+  height: 32px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  font: 13px/1.35 var(--gt-font-data);
+}
+.gt-history-content {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  width: max-content;
+  height: 100%;
+  color: var(--gt-text-muted);
+}
+.gt-history-content > span {
+  display: inline-flex;
+  align-items: center;
+  color: var(--gt-text-primary);
+}
+.gt-position-summary-line button {
+  padding: 2px;
+  min-height: 24px;
+}
+.gt-position-summary-line button[aria-current='step'] {
+  color: var(--gt-accent);
+  background: var(--gt-accent-soft);
+  border-radius: 2px;
+}
+.gt-position-summary-line-token:hover {
+  color: var(--gt-accent);
+}
+.gt-position-summary-line button:focus-visible {
+  outline: 1px solid var(--gt-accent);
+  outline-offset: -1px;
+}

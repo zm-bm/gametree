@@ -52,7 +52,7 @@ vi.mock("react-redux", async () => {
   };
 });
 
-vi.mock("@/features/Hud/hooks/useOpeningEntry", () => ({
+vi.mock("@/features/exploration/hooks/useOpeningEntry", () => ({
   useOpeningEntry: (...args: unknown[]) => mockUseOpeningEntry(...args),
 }));
 
