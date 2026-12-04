@@ -9,8 +9,8 @@ import { FluidValue } from '@react-spring/shared';
 import { RootState } from "@/store";
 import { selectBoardOrientation, selectCurrentVisibleId, selectIsDarkMode, selectPinnedNodes } from "@/store/selectors";
 import { TreeViewNode } from "@/types";
-import { TreeDimensionsContext } from "@/features/Tree/context/TreeDimensionsContext";
-import { useTreeNodeInteractions } from "@/features/Tree/hooks/useTreeNodeInteractions";
+import { TreeDimensionsContext } from "@/features/tree/context/TreeDimensionsContext";
+import { useTreeNodeInteractions } from "@/features/tree/hooks/useTreeNodeInteractions";
 import {
   TreeNodeButtons,
   TreeNodeLoadingIndicator,

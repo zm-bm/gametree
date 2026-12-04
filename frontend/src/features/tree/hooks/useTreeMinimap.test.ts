@@ -7,7 +7,7 @@ import { createTestHierarchyPointNode } from '@/test/treeFixtures';
 import {
   treeViewportCenter,
   toSvgPoint,
-} from '@/features/Tree/lib/svgMath';
+} from '@/features/tree/lib/svgMath';
 
 import { useTreeMinimap } from './useTreeMinimap';
 

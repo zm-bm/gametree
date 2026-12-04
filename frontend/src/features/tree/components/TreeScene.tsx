@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { openingsApi } from '@/store/openingsApi';
 import { selectCurrentId, selectTree } from '@/store/selectors';
-import type { SafeAreaEdge, SafeAreaReservedRect } from '@/features/Tree/lib/safeAreaCamera';
+import type { SafeAreaEdge, SafeAreaReservedRect } from '@/features/tree/lib/safeAreaCamera';
 import { TreeContainer } from './TreeContainer';
 import { SVGDefs } from './SVGDefs';
 import { TreeGrid } from './TreeGrid';

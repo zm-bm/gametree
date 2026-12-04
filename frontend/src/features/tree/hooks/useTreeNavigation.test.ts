@@ -25,12 +25,12 @@ vi.mock('react-redux', () => ({
   useSelector: vi.fn((selector: (state: unknown) => unknown) => selector({})),
 }));
 
-import { zoomAtPoint } from '@/features/Tree/lib/svgMath';
+import { zoomAtPoint } from '@/features/tree/lib/svgMath';
 import {
   frameTreePointInSafeArea,
   projectTreePoint,
   type SafeAreaReservedRect,
-} from '@/features/Tree/lib/safeAreaCamera';
+} from '@/features/tree/lib/safeAreaCamera';
 import {
   PAN_TARGET_X_RATIO,
   PAN_TARGET_Y_RATIO,

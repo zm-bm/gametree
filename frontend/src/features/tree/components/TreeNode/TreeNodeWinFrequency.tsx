@@ -2,7 +2,7 @@ import { memo } from "react";
 import { HierarchyPointNode } from "@visx/hierarchy/lib/types";
 
 import { TreeViewNode } from "@/types";
-import { COLORS } from "@/features/Tree/lib/colors";
+import { COLORS } from "@/features/tree/lib/colors";
 
 const FONT_WEIGHT = 600;
 const MIN_LABEL_PERCENT = 10;

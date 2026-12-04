@@ -2,7 +2,7 @@ import type { HierarchyPointNode } from "@visx/hierarchy/lib/types";
 
 import { cn } from "@/shared/cn";
 import type { TreeViewNode } from "@/types";
-import { TreeDimensionsContext } from "@/features/Tree/context/TreeDimensionsContext";
+import { TreeDimensionsContext } from "@/features/tree/context/TreeDimensionsContext";
 import { TreeNode } from "../TreeNode";
 import { SVGDefs } from "../SVGDefs";
 

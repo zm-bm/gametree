@@ -13,7 +13,7 @@ import {
   toSvgRect,
   centerTreePoint,
   treeViewportRect,
-} from "@/features/Tree/lib/svgMath";
+} from "@/features/tree/lib/svgMath";
 
 type MinimapEvent = {
   clientX: number;

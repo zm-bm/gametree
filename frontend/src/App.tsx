@@ -1,5 +1,5 @@
 import BoardHud from './features/Hud/BoardHud';
-import TreeCanvas from './features/Tree';
+import TreeCanvas from './features/tree';
 import { useKeyboardActions } from './shared/hooks';
 
 function App() {

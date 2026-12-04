@@ -25,7 +25,7 @@ vi.mock('react-redux', () => ({
   useSelector: vi.fn((selector: (state: unknown) => unknown) => selector({})),
 }));
 
-import { frameTreePointInSafeArea } from '@/features/Tree/lib/safeAreaCamera';
+import { frameTreePointInSafeArea } from '@/features/tree/lib/safeAreaCamera';
 import {
   PAN_TARGET_X_RATIO,
   PAN_TARGET_Y_RATIO,

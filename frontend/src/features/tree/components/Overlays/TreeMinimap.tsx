@@ -8,11 +8,11 @@ import { BiChevronDown, BiChevronUp } from 'react-icons/bi';
 
 import { TreeViewNode } from "@/types";
 import { cn } from '@/shared/cn';
-import { useTreeMinimap } from '@/features/Tree/hooks';
-import { ZoomContext, TreeDimensionsContext } from "@/features/Tree/context";
+import { useTreeMinimap } from '@/features/tree/hooks';
+import { ZoomContext, TreeDimensionsContext } from "@/features/tree/context";
 import { SVGDefs } from '../SVGDefs';
 import { TreeContents } from '../TreeContents';
-import { treeSeparation } from '@/features/Tree/lib/treeSeparation';
+import { treeSeparation } from '@/features/tree/lib/treeSeparation';
 
 export interface TreeMinimapProps {
   tree: HierarchyNode<TreeViewNode> | null;

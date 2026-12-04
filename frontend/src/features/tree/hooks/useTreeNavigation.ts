@@ -7,12 +7,12 @@ import { useSpring } from '@react-spring/web';
 import { TreeViewNode, TreeZoom } from '@/types';
 import { RootState } from '@/store';
 import { selectCurrentId, selectCurrentNode } from '@/store/selectors';
-import { zoomAtPoint } from '@/features/Tree/lib/svgMath';
+import { zoomAtPoint } from '@/features/tree/lib/svgMath';
 import {
   frameTreePointInSafeArea,
   projectTreePoint,
   type SafeAreaReservedRect,
-} from '@/features/Tree/lib/safeAreaCamera';
+} from '@/features/tree/lib/safeAreaCamera';
 
 export const SPRING_CONFIG = {
   tension: 150,

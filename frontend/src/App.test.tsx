@@ -14,7 +14,7 @@ vi.mock('./shared/hooks', () => ({
   useKeyboardActions: () => useKeyboardActionsMock(),
 }));
 
-vi.mock('./features/Tree', () => ({
+vi.mock('./features/tree', () => ({
   default: () => {
     treeCanvasMock();
 
