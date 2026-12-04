@@ -1,12 +1,13 @@
 import { useTreeZoom } from '@/features/tree/context/ZoomContext';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { useContext, useRef } from 'react';
+import { useCallback, useContext, useRef } from 'react';
 
 import { dismissPreview } from '@/features/exploration/preview';
 import { openingsApi } from '@/features/exploration/api';
 import { selectCurrentId } from '@/features/exploration/selectors';
 import { TreeErrorOverlays } from '@/features/tree/components/Overlays/TreeErrorOverlays';
 import { TreeZoomControls } from '@/features/tree/components/Overlays/TreeZoomControls';
+import { TreeMinimap } from '@/features/tree/components/Overlays/TreeMinimap';
 import { TreeContents } from '@/features/tree/components/TreeContents';
 import { TreeGrid } from '@/features/tree/components/TreeGrid';
 import { TreeDimensionsContext } from '@/features/tree/context/TreeDimensionsContext';
@@ -26,10 +27,14 @@ export const TreeScene = () => {
   const currentNodeId = useAppSelector(selectCurrentId);
   const layout = useAppSelector(selectTreeLayout);
   const hasTree = Boolean(layout);
-  const { sceneRef, bottomLeftControlsRef, safeAreaRects, compact } =
+  const { sceneRef, bottomLeftControlsRef, bottomRightControlsRef, safeAreaRects, compact } =
     useTreeControls(width, height);
   const centerButtonRef = useRef<HTMLButtonElement>(null);
-  const { interruptCamera, handleZoom, centerCurrent, revealCurrent } = useTreeNavigation({
+  const restoreMapFocus = useCallback(
+    () => centerButtonRef.current?.focus({ preventScroll: true }),
+    [],
+  );
+  const { interruptCamera, handleZoom, centerCurrent, revealCurrent, panTo } = useTreeNavigation({
     zoom,
     transformRef,
     width,
@@ -96,6 +101,18 @@ export const TreeScene = () => {
           scale={zoom.transformMatrix.scaleX}
           onCenterCurrent={centerCurrent}
           centerButtonRef={centerButtonRef}
+        />
+      </div>
+      <div
+        ref={bottomRightControlsRef}
+        className="absolute bottom-2 right-2 z-40"
+        data-testid="tree-bottom-right-controls"
+      >
+        <TreeMinimap
+          layout={layout}
+          onPan={panTo}
+          compact={compact}
+          onCompactFocus={restoreMapFocus}
         />
       </div>
     </div>

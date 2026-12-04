@@ -2,7 +2,7 @@ import { test, expect, boot } from '../fixtures';
 import { boardLastMove } from '../support/board';
 import { currentPath } from '../support/exploration';
 import { mockEngine } from '../support/engine';
-import { settleCamera } from '../support/tree';
+import { settleCamera, treeTransform } from '../support/tree';
 import { engineOpener } from '../support/workspace';
 
 for (const width of [1280, 320]) {
@@ -104,6 +104,26 @@ test('shows checkmate without searching and starts analysis after navigating bac
   expect(
     await page.evaluate(() => window.engineCommands.some((command) => command.startsWith('go '))),
   ).toBe(true);
+});
+
+test('reduced motion keeps camera framing immediate', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await boot(page, { minimap: 'expanded' });
+  await settleCamera(page);
+
+  const centered = await treeTransform(page);
+  await page.getByTestId('minimap-svg').focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await treeTransform(page)).not.toBe(centered);
+
+  await page.getByRole('button', { name: 'Center current', exact: true }).click();
+  const after = await treeTransform(page);
+  expect(after).toBe(centered);
+
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  expect(await treeTransform(page)).toBe(after);
 });
 
 test('short effective viewports retain usable camera controls', async ({ page }) => {
