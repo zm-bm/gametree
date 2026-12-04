@@ -1,6 +1,6 @@
-import { Move as ChessMove } from "chess.js";
+import { Move as ChessMove } from 'chess.js';
 
-import { Move } from "@/types";
+import type { Move } from '@/shared/chess/types';
 
 export function serializeMove(move: ChessMove): Move {
   return {

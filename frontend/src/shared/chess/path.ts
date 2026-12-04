@@ -1,9 +1,9 @@
-import { Chess, DEFAULT_POSITION } from "chess.js";
+import { Chess, DEFAULT_POSITION } from 'chess.js';
 
-import { Id } from "@/types";
-import { serializeMove } from "./move";
+import { serializeMove } from '@/shared/chess/move';
+import type { Id } from '@/shared/chess/types';
 
-export type MoveLineToken = {
+type MoveLineToken = {
   plyIndex: number;
   moveNumber: number;
   prefix: string;
@@ -13,26 +13,33 @@ export type MoveLineToken = {
 export function getMoveFromPathId(nodeId: Id) {
   try {
     const chess = new Chess(DEFAULT_POSITION);
-    const moves = nodeId.split(",");
+    const moves = nodeId.split(',');
+
     moves.forEach((move) => move && chess.move(move));
+
     const move = chess.history({ verbose: true }).at(-1) || null;
+
     return move ? serializeMove(move) : null;
   } catch {
-    console.error("Failed to get move for nodeId:", nodeId);
+    console.error('Failed to get move for nodeId:', nodeId);
+
     return null;
   }
 }
 
 export function getFenFromPathId(nodeId: Id) {
   const move = getMoveFromPathId(nodeId);
+
   return move?.after || DEFAULT_POSITION;
 }
 
 export function getSanHistoryFromPathId(nodeId: Id) {
   try {
     const chess = new Chess(DEFAULT_POSITION);
-    const moves = nodeId.split(",");
+    const moves = nodeId.split(',');
+
     moves.forEach((move) => move && chess.move(move));
+
     return chess.history();
   } catch {
     return [];
@@ -40,19 +47,16 @@ export function getSanHistoryFromPathId(nodeId: Id) {
 }
 
 export function buildMoveLineTokens(sanMoves: string[]): MoveLineToken[] {
-  if (!sanMoves.length) return [];
+  if (!sanMoves.length) {
+    return [];
+  }
 
   const tokens: MoveLineToken[] = [];
 
   for (let idx = 0; idx < sanMoves.length; idx += 1) {
     const moveNumber = Math.floor(idx / 2) + 1;
     const isWhiteMove = idx % 2 === 0;
-    const hasVisibleWhiteMove = idx > 0 && (idx - 1) % 2 === 0;
-    const prefix = isWhiteMove
-      ? `${moveNumber}. `
-      : hasVisibleWhiteMove
-        ? ""
-        : `${moveNumber}... `;
+    const prefix = isWhiteMove ? `${moveNumber}. ` : '';
 
     tokens.push({
       plyIndex: idx,
@@ -66,8 +70,11 @@ export function buildMoveLineTokens(sanMoves: string[]): MoveLineToken[] {
 }
 
 export function formatMoveLine(sanMoves: string[]) {
-  if (!sanMoves.length) return "Start position";
+  if (!sanMoves.length) {
+    return 'Start position';
+  }
 
   const tokens = buildMoveLineTokens(sanMoves);
-  return tokens.map((token, idx) => `${idx > 0 ? " " : ""}${token.prefix}${token.san}`).join("");
+
+  return tokens.map((token) => `${token.prefix}${token.san}`).join(' ');
 }

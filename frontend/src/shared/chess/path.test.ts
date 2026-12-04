@@ -1,7 +1,13 @@
 import { DEFAULT_POSITION } from 'chess.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildMoveLineTokens, formatMoveLine, getFenFromPathId, getMoveFromPathId, getSanHistoryFromPathId } from './path';
+import {
+  buildMoveLineTokens,
+  formatMoveLine,
+  getFenFromPathId,
+  getMoveFromPathId,
+  getSanHistoryFromPathId,
+} from '@/shared/chess/path';
 
 describe('chess path helpers', () => {
   it('replays a path id to recover the last move and fen', () => {

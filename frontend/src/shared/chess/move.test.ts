@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 
-import { serializeMove } from './move';
+import { serializeMove } from '@/shared/chess/move';
 
 describe('chess move helpers', () => {
   it('serializes a chess.js move into the shared move shape', () => {

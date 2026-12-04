@@ -1,17 +1,4 @@
-import { Color, PieceSymbol, Square } from "chess.js";
+import type { Move } from '@/shared/chess/types';
 
-export type Move = {
-  color: Color;
-  from: Square;
-  to: Square;
-  piece: PieceSymbol;
-  captured?: PieceSymbol;
-  promotion?: PieceSymbol;
-  san: string;
-  lan: string;
-  before: string;
-  after: string;
-};
-
-export type Id = string;
+export type { Id, Move } from '@/shared/chess/types';
 export type MovePath = Move[];
