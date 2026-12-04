@@ -5,7 +5,7 @@ play through variations, and open Stockfish analysis or Wikibooks notes.
 
 [Live demo](https://gametree.zmbm.dev)
 
-![Chessboard and next-move statistics beside an interactive opening tree.](docs/images/gametree-desktop.png)
+<img src="frontend/public/gametree-desktop.png" width="720" alt="Chessboard and next-move statistics beside an interactive opening tree.">
 
 Screenshot from this branch; the live site may show an earlier version.
 
