@@ -1,0 +1,29 @@
+.gt-tool-failure {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  font: 11px/16px var(--gt-font-body);
+  color: var(--gt-text-primary);
+}
+.gt-tool-failure button {
+  min-height: 28px;
+  padding-inline: 4px;
+  color: var(--gt-accent);
+  text-decoration: underline;
+}
+.gt-tool-failure button:focus-visible {
+  outline: 2px solid var(--gt-accent);
+  outline-offset: -2px;
+}
+.gt-engine-pane > .gt-tool-failure {
+  grid-row: 1 / -1;
+}
+.gt-engine-pane[data-compact='true'] > .gt-tool-failure {
+  flex-wrap: nowrap;
+  padding-block: 0;
+}
+.gt-tool-failure p {
+  flex: 1;
+}
