@@ -35,13 +35,6 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        assetFileNames: 'assets/[name][extname]',
-      },
-    },
-  },
   test: {
     environment: './src/test/environment.ts',
     include: ['src/**/*.test.{ts,tsx}'],
