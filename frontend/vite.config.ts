@@ -1,26 +1,28 @@
-import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 import path from 'path';
 
-const devApiProxyTarget =
-  process.env.VITE_DEV_API_PROXY_TARGET ?? 'http://localhost:8080';
+const devApiProxyTarget = process.env.VITE_DEV_API_PROXY_TARGET ?? 'http://localhost:8080';
+const isolationHeaders = {
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [
-    react(),
-    {
-      name: "configure-response-headers",
-      configureServer: (server) => {
-        server.middlewares.use((_req, res, next) => {
-          res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
-          res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-          next();
-        });
+  cacheDir: process.env.VITE_CACHE_DIR,
+  plugins: [react()],
+  server: {
+    headers: isolationHeaders,
+    proxy: {
+      '/api': {
+        target: devApiProxyTarget,
+        changeOrigin: true,
       },
     },
-  ],
-  server: {
+  },
+  preview: {
+    headers: isolationHeaders,
     proxy: {
       '/api': {
         target: devApiProxyTarget,
@@ -34,24 +36,15 @@ export default defineConfig({
     },
   },
   build: {
-    manifest: true,
     rollupOptions: {
       output: {
-        assetFileNames: "assets/[name][extname]",
-      }
-    }
-  },
-  worker: {
-    rollupOptions: {
-      output: {
-        entryFileNames: "assets/[name].js",
-        chunkFileNames: "assets/[name].js",
-        assetFileNames: "assets/[name][extname]",
+        assetFileNames: 'assets/[name][extname]',
       },
     },
   },
   test: {
     environment: 'jsdom',
-    setupFiles: './src/test/vitest.setup.ts'
-  }
-})
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: './src/test/vitest.setup.ts',
+  },
+});
