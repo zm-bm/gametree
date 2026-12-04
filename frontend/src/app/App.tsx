@@ -2,6 +2,7 @@ import PositionInstruments from '@/features/workspace/PositionInstruments';
 import { useKeyboardActions } from '@/features/workspace/useKeyboardActions';
 import Workspace from '@/features/workspace/Workspace';
 import EngineEvaluationBar from '@/features/engine/components/EngineEvaluationBar';
+import HelpLayer from '@/features/workspace/help/HelpLayer';
 import { useWorkspaceLayout } from '@/features/workspace/useWorkspaceLayout';
 import './App.css';
 
@@ -23,6 +24,7 @@ function App() {
             <PositionInstruments layout={layout} />
             <EngineEvaluationBar />
           </div>
+          <HelpLayer />
         </main>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { interactionProfiles } from '../support/profiles';
 import { test, expect, boot } from '../fixtures';
 import { mockEngine } from '../support/engine';
 import { settleCamera } from '../support/tree';
@@ -66,6 +67,7 @@ for (const size of sizes) {
         for (const name of [
           'Show theory',
           'Move options',
+          'Open help',
           'Center current',
           'Zoom in',
           'Zoom out',
@@ -100,6 +102,110 @@ for (const size of sizes) {
           ),
         ).toBe(true);
       }
+    });
+  });
+}
+
+for (const { viewport, theme, layout } of interactionProfiles) {
+  test.describe(`workspace journey ${viewport.width}×${viewport.height} ${theme}`, () => {
+    test.use({ viewport, hasTouch: viewport.width < 900 });
+
+    test('returns focus, fits Options, toggles the minimap, and opens Theory without moving the board', async ({
+      page,
+    }) => {
+      const size = { ...viewport, layout };
+
+      await mockEngine(page);
+      await boot(page, { theme });
+      await settleCamera(page);
+
+      const instruments = page.getByTestId('board-hud-region');
+      const board = page.locator('.cg-wrap');
+      const before = (await instruments.boundingBox())!;
+      const boardBefore = await board.boundingBox();
+
+      const engine = engineOpener(page);
+
+      await engine.click();
+      await expect(page.getByTestId('engine-header-score')).toHaveText('+0.40');
+
+      await page.keyboard.press('e');
+
+      const options = page.getByRole('button', { name: 'Move options', exact: true });
+
+      await options.click();
+      await expect(page.locator('.gt-child-list')).not.toBeVisible();
+
+      if (size.layout !== 'regular-sidebar') {
+        const editor = (await page.locator('.gt-move-options-editor').boundingBox())!;
+
+        for (const control of [
+          page.getByRole('combobox', { name: 'Game source' }),
+          page.getByRole('spinbutton', { name: 'Minimum play rate percentage' }),
+          page.getByRole('spinbutton', { name: 'Maximum moves per position' }),
+          page.getByRole('combobox', { name: 'Color vs.' }),
+        ]) {
+          const bounds = (await control.boundingBox())!;
+
+          expect(bounds.height).toBeGreaterThanOrEqual(24);
+          expect(bounds.x).toBeGreaterThanOrEqual(editor.x);
+          expect(bounds.x + bounds.width).toBeLessThanOrEqual(editor.x + editor.width);
+          expect(bounds.y).toBeGreaterThanOrEqual(editor.y);
+          expect(bounds.y + bounds.height).toBeLessThanOrEqual(editor.y + editor.height);
+          await control.click({ trial: true });
+        }
+
+        await expect(page.locator('#tree-filter-help')).toBeInViewport();
+      }
+
+      expect(await board.boundingBox()).toEqual(boardBefore);
+      expect((await instruments.boundingBox())!.height).toBeCloseTo(before.height, 1);
+
+      await options.click();
+
+      const toggle = page.getByRole('button', { name: 'Exploration map', exact: true });
+      const initiallyExpanded = (await toggle.getAttribute('aria-expanded')) === 'true';
+
+      for (const expanded of [initiallyExpanded, true, false]) {
+        if (((await toggle.getAttribute('aria-expanded')) === 'true') !== expanded) {
+          await toggle.click();
+        }
+
+        await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+
+        if (expanded) {
+          await expect(page.getByTestId('minimap-svg')).toBeVisible();
+        } else {
+          await expect(page.getByTestId('minimap-svg')).toHaveCount(0);
+        }
+
+        await settleCamera(page);
+
+        const selected = page.locator('.gt-tree-node[data-current="true"]');
+
+        const measured = await selected.evaluate((element) => {
+          const group = element as SVGGElement;
+
+          return {
+            scale: group.getScreenCTM()!.a,
+            height: group.querySelector('rect')!.getBoundingClientRect().height,
+          };
+        });
+
+        expect(measured.scale).toBeCloseTo(1, 2);
+        expect(measured.height).toBeGreaterThanOrEqual(43.9);
+      }
+
+      await page.getByRole('button', { name: 'Show theory' }).click();
+      await expect(page.locator('.gt-workspace-tree')).toHaveAttribute(
+        'data-hidden',
+        String(size.width < 1200),
+      );
+
+      await expect(page.getByRole('button', { name: 'Close theory panel' })).toBeInViewport();
+
+      await expect(page.getByRole('button', { name: 'Open help' })).toHaveCount(1);
+      expect(await board.boundingBox()).toEqual(boardBefore);
     });
   });
 }

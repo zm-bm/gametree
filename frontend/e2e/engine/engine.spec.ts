@@ -1,9 +1,9 @@
 import { test, expect, boot } from '../fixtures';
-import { boardLastMove } from '../support/board';
-import { currentPath } from '../support/exploration';
+import { boardLastMove, boardMove } from '../support/board';
+import { currentPath, moveOptions } from '../support/exploration';
 import { mockEngine } from '../support/engine';
-import { settleCamera } from '../support/tree';
-import { engineOpener } from '../support/workspace';
+import { settleCamera, treeControlBounds } from '../support/tree';
+import { engineOpener, openHelp } from '../support/workspace';
 
 const pv = 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4';
 
@@ -315,6 +315,105 @@ test('loads the real bundled engine lazily, stays open with Theory, and stops wh
 
   await page.getByRole('button', { name: 'Hide engine', exact: true }).click();
   expect(await page.evaluate(() => window.engineCommands.at(-1))).toBe('stop');
+});
+
+test.describe('short-screen engine', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
+
+  test('keeps its height while filters, moves, errors, and Help resizing change the surroundings', async ({
+    page,
+  }) => {
+    await mockEngine(page, { failFirst: true });
+    await boot(page, { minimap: 'expanded' });
+
+    const origin = (await page.locator('.cg-wrap').boundingBox())!;
+
+    await engineOpener(page).tap();
+    await expect(page.getByText('Analysis unavailable', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Retry engine analysis' }).tap();
+    await expect(page.getByTestId('engine-header-score')).toHaveText('+0.40');
+
+    await settleCamera(page);
+
+    await expect
+      .poll(async () => {
+        const scene = (await page.locator('svg.touch-none').boundingBox())!;
+        const parent = (await page.locator('.gt-treeview-canvas').boundingBox())!;
+
+        return Math.abs(scene.height - parent.height) < 0.5;
+      })
+      .toBe(true);
+
+    await settleCamera(page);
+
+    const pane = (await page.locator('.gt-engine-pane').boundingBox())!;
+    const selected = (await page.locator('.gt-tree-node[data-current="true"]').boundingBox())!;
+
+    const rail = (await page.getByTestId('engine-eval-bar').boundingBox())!;
+
+    expect(pane.y + pane.height).toBeLessThanOrEqual(rail.y);
+    expect(selected.height).toBeGreaterThanOrEqual(43.9);
+
+    const treeBounds = (await page.locator('svg.touch-none').boundingBox())!;
+
+    expect(selected.y).toBeGreaterThanOrEqual(treeBounds.y);
+    expect(selected.y + selected.height).toBeLessThanOrEqual(treeBounds.y + treeBounds.height);
+
+    for (const control of await treeControlBounds(page)) {
+      expect(
+        selected.x + selected.width <= control.x ||
+          selected.y + selected.height <= control.y ||
+          selected.x >= control.x + control.width ||
+          selected.y >= control.y + control.height,
+      ).toBe(true);
+    }
+
+    const map = page.getByRole('button', { name: 'Exploration map', exact: true });
+
+    await expect(map).toBeVisible();
+    expect(
+      (await page.getByRole('button', { name: 'Zoom in', exact: true }).boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(24);
+
+    expect((await page.locator('.cg-wrap').boundingBox())!.y).toBe(origin.y);
+
+    const instrument = await page.getByTestId('board-hud-region').boundingBox();
+
+    await moveOptions(page).tap();
+    await expect(page.locator('.gt-child-list')).not.toBeVisible();
+    expect(await page.getByTestId('board-hud-region').boundingBox()).toEqual(instrument);
+    expect(await page.locator('.cg-wrap').boundingBox()).toEqual(origin);
+
+    await moveOptions(page).tap();
+    await expect(page.getByRole('button', { name: 'Pause analysis' })).toBeVisible();
+
+    await engineOpener(page).tap();
+    await expect(map).toBeVisible();
+    await expect(map).toBeEnabled();
+    await expect(page.getByTestId('minimap-svg')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('gtMinimapCollapsed'))).toBe('0');
+
+    await boardMove(page, 'e2e4', true);
+    await engineOpener(page).tap();
+    await openHelp(page, true);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.getByRole('button', { name: 'Done' }).tap();
+    await expect(page.locator('.gt-engine-pane')).toBeVisible();
+
+    await settleCamera(page);
+
+    const canvas = (await page.locator('svg.touch-none').boundingBox())!;
+    const current = (await page.locator('.gt-tree-node[data-current="true"]').boundingBox())!;
+
+    expect(current.x).toBeGreaterThanOrEqual(canvas.x);
+    expect(current.y + current.height).toBeLessThanOrEqual(canvas.y + canvas.height);
+
+    await page.keyboard.press('e');
+    await expect(engineOpener(page)).toBeFocused();
+
+    await boardMove(page, 'e7e5', true);
+  });
 });
 
 for (const width of [320, 1280]) {

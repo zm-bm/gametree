@@ -1,11 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
+import { selectEngineRunning } from '@/features/engine/selectors';
 import { selectTreeMoveLimit } from '@/features/exploration/selectors';
 import { routeFixture } from '@/test/chessFixtures';
 import { jsonResponse } from '@/test/http';
 import { openingTotals } from '@/test/openingFixtures';
 import { renderWithProviders, setupTestStore } from '@/test/renderWithProviders';
+import { createTestServices } from '@/test/services';
 
 const initialSize = { width: window.innerWidth, height: window.innerHeight };
 
@@ -110,4 +112,65 @@ it('preserves the real board, comparison, controls, analysis and editing drafts 
   expect(screen.getByRole('button', { name: 'Previous move' })).toBeDisabled();
   expect(screen.getByText('No moves yet')).toBeVisible();
   expect(store.getState().exploration.nodes['e2e4,c7c5']).toBeDefined();
+});
+
+it('coordinates real tools, options and Help without changing analysis identity or losing paused state', async () => {
+  const services = createTestServices();
+  const { store } = renderApp(setupTestStore(undefined, services));
+  const help = screen.getByRole('button', { name: 'Open help' });
+
+  fireEvent.click(help);
+  expect(services.engine.search).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.keyDown(window, { key: 'e' });
+  await screen.findByRole('button', { name: 'Pause analysis' });
+  expect(screen.getByRole('complementary', { name: 'Engine' })).toHaveFocus();
+
+  const options = screen.getByRole('button', { name: 'Move options' });
+
+  fireEvent.click(options, { detail: 1 });
+
+  const request = store.getState().engine.request;
+
+  fireEvent.change(screen.getByRole('combobox', { name: 'Game source' }), {
+    target: { value: 'online' },
+  });
+  expect(store.getState().engine.request).toBe(request);
+  expect(selectEngineRunning(store.getState())).toBe(true);
+
+  fireEvent.click(help);
+  expect(store.getState().workspace.engineOpen).toBe(true);
+  expect(store.getState().engine.request).toBe(request);
+  expect(selectEngineRunning(store.getState())).toBe(true);
+
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(store.getState().engine.request).toBe(request);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Pause analysis' }));
+  act(() => help.focus());
+  fireEvent.click(help);
+  expect(
+    screen.getByRole('spinbutton', { name: 'Maximum moves per position', hidden: true }),
+  ).toBeInTheDocument();
+  expect(store.getState().workspace.engineOpen).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(await screen.findByRole('button', { name: 'Resume analysis' })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Game source' })).toHaveValue('online');
+  expect(help).toHaveFocus();
+  expect(selectEngineRunning(store.getState())).toBe(false);
+
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Game source' }), { key: 'Escape' });
+  expect(options).toHaveFocus();
+  expect(store.getState().workspace.engineOpen).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Show theory' }));
+  await screen.findByRole('region', { name: 'Opening note' });
+  expect(screen.getByRole('complementary', { name: 'Engine' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Opening note' })).toHaveFocus();
+  expect(selectEngineRunning(store.getState())).toBe(false);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close theory panel' }));
+  expect(screen.getByRole('button', { name: 'Show theory' })).toHaveFocus();
 });

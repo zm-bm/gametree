@@ -8,6 +8,7 @@ import type { WorkspaceLayout } from './useWorkspaceLayout';
 import { useOpeningEntry } from '@/features/exploration/hooks/useOpeningEntry';
 import { selectCurrentId } from '@/features/exploration/selectors';
 import PositionToolbar from './PositionToolbar';
+import HelpButton from './help/HelpButton';
 
 export default function PositionInstruments({ layout }: { layout: WorkspaceLayout }) {
   const { instruments } = layout;
@@ -33,6 +34,7 @@ export default function PositionInstruments({ layout }: { layout: WorkspaceLayou
         </h1>
         {opening?.eco && <span className="gt-position-summary-eco">{opening.eco}</span>}
       </div>
+      <HelpButton />
     </div>
   );
   const route = (

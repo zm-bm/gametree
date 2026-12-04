@@ -1,5 +1,7 @@
 import { test, expect, boot } from '../fixtures';
+import { currentPath } from '../support/exploration';
 import { mockEngine } from '../support/engine';
+import { engineOpener } from '../support/workspace';
 
 for (const touch of [false, true]) {
   test.describe(`position control states ${touch ? 'touch' : 'mouse'}`, () => {
@@ -110,6 +112,9 @@ for (const viewport of [
       expect(await reader.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     }
 
+    await page.getByRole('button', { name: 'Open help', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Open help', exact: true })).toBeFocused();
     expect(await page.evaluate(() => window.engineCommands)).toEqual(pausedCommands);
     expect(
       await board!.evaluate((el) => el.isConnected && el === document.querySelector('.cg-wrap')),
@@ -132,3 +137,50 @@ for (const viewport of [
     await expect(theoryButton).toBeFocused();
   });
 }
+
+test.describe('compact instruments', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('exposes direct icon actions with normal Tab order and stable Help focus', async ({
+    page,
+  }) => {
+    await mockEngine(page);
+    await boot(page);
+    await engineOpener(page).click();
+    await expect(page.getByTestId('engine-header-score')).toHaveText('+0.40');
+
+    const commands = await page.evaluate(() => window.engineCommands.length);
+
+    await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Previous move' })).toBeDisabled();
+
+    await engineOpener(page).focus();
+
+    for (const name of ['Show theory', 'Move options']) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name, exact: true })).toBeFocused();
+    }
+
+    expect(await page.evaluate(() => window.engineCommands.length)).toBe(commands);
+
+    const help = page.getByRole('button', { name: 'Open help' });
+
+    await help.tap();
+    await expect(page.getByRole('dialog', { name: 'Using Gametree' })).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+    await expect(help).toBeFocused();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(help).toBeFocused();
+
+    await page.getByRole('button', { name: 'Move options' }).click();
+    await expect(page.getByRole('button', { name: 'Move options' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(await page.evaluate(() => window.engineCommands.length)).toBe(commands);
+    expect(await currentPath(page)).toBe('');
+  });
+});

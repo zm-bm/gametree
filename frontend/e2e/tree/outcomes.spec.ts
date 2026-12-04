@@ -3,7 +3,7 @@ import { boardMove } from '../support/board';
 import { mockEngine } from '../support/engine';
 import { settleCamera } from '../support/tree';
 import { chooseSource, moveOptions } from '../support/exploration';
-import { engineOpener } from '../support/workspace';
+import { engineOpener, openHelp } from '../support/workspace';
 
 import type { Page } from '@playwright/test';
 import type { OpeningTotals, SourceStats } from '../../src/features/exploration/types';
@@ -55,6 +55,67 @@ async function expectLegendFits(page: Page) {
         elements.every((element) => element.scrollWidth <= element.clientWidth),
       ),
   ).toBe(true);
+}
+
+for (const { viewport, theme, minimap } of [
+  { viewport: { width: 1280, height: 800 }, theme: 'light', minimap: 'auto' },
+  { viewport: { width: 390, height: 844 }, theme: 'dark', minimap: 'collapsed' },
+] as const) {
+  test.describe(`${viewport.width} ${theme}`, () => {
+    test.use({ viewport, hasTouch: viewport.width < 900 });
+
+    test('labels the win gap change and keeps the legend and real Help examples readable', async ({
+      page,
+    }) => {
+      await recordedResults(page);
+      await boot(page, { theme, minimap });
+      await settleCamera(page);
+
+      const legend = page.locator('.gt-tree-edge-key');
+
+      await expect(legend).toHaveAccessibleName(/win gap change from the parent position/i);
+
+      await expectLegendFits(page);
+      await expect(legend).toHaveAccessibleName(/Width shows move frequency/);
+
+      await expect(legend.locator('.gt-key-filters > span')).toHaveText(['≥0.5%', '≤5'], {
+        useInnerText: true,
+      });
+
+      await openHelp(page);
+
+      const dialog = page.getByRole('dialog', { name: 'Using Gametree' });
+      const reader = page.locator('.gt-help-dialog-body');
+
+      for (const name of ['Explore the tree', 'Next moves']) {
+        const example = dialog.getByRole('figure', { name, exact: true });
+        const screenshot = example.getByRole('img', { name: /\S/ });
+
+        await screenshot.scrollIntoViewIfNeeded();
+        await expect(screenshot).toBeInViewport();
+        await expect
+          .poll(() =>
+            screenshot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+          )
+          .toBe(true);
+        expect(await reader.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+          true,
+        );
+
+        const area = (await reader.boundingBox())!;
+        const image = (await screenshot.boundingBox())!;
+
+        expect(image.y).toBeGreaterThanOrEqual(area.y - 0.5);
+        expect(image.y + image.height).toBeLessThanOrEqual(area.y + area.height + 0.5);
+      }
+
+      await expect(dialog.getByRole('figure', { name: 'Explore the tree' })).toContainText('50.4%');
+      await expect(dialog.getByRole('region', { name: 'Next moves', exact: true })).toContainText(
+        'White wins, draws, and Black wins',
+      );
+      await expect(dialog).toContainText('+6.6 percentage points');
+    });
+  });
 }
 
 test('switches between parent and equal wins for the selected source even when siblings are hidden', async ({
