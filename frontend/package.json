@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:debug": "vitest --disable-console-intercept",
-    "test:single": "vitest run"
+    "test:single": "vitest run",
+    "test:browser": "tsc -p tsconfig.e2e.json && playwright test",
+    "test:benchmark": "vitest bench --run"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",
@@ -54,6 +56,8 @@
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
     "vite": "^7.3.1",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^22.20.5"
   }
 }

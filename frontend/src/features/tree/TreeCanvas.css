@@ -1,0 +1,32 @@
+/* tree shell */
+
+.gt-treeview {
+  @apply w-full overflow-hidden;
+  height: 100dvh;
+  background-color: var(--gt-tree-canvas);
+}
+
+.gt-treeview-canvas {
+  @apply w-full h-full relative overflow-hidden;
+  grid-area: tree;
+  min-height: 0;
+  min-width: 0;
+}
+
+.gt-tree-panel {
+  @apply border transition-colors overflow-hidden;
+  border-radius: 3px;
+  color: var(--gt-overlay-text-primary);
+  background-color: var(--gt-overlay-surface);
+  border-color: var(--gt-overlay-border);
+}
+
+.gt-treeview-hoverable:hover {
+  background-color: var(--gt-overlay-hover);
+}
+
+.gt-map-region {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}

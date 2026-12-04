@@ -24,21 +24,23 @@ export type BoundsRect = {
   bottom: number;
 };
 
-export type SvgRect = {
+type SvgRect = {
   x: number;
   y: number;
   width: number;
   height: number;
 };
 
-export type ScaleTranslate = {
+type ScaleTranslate = {
   scale: number;
   translateX: number;
   translateY: number;
 };
 
-export function boundsFromPoints(points: Point[]): BoundsRect | null {
-  if (!points.length) return null;
+export function boundsFromPoints(points: readonly Point[]): BoundsRect | null {
+  if (!points.length) {
+    return null;
+  }
 
   return points.reduce<BoundsRect>(
     (bounds, point) => ({
@@ -82,23 +84,6 @@ export function svgMatrix(transform: ScaleTranslate): string {
   return `matrix(${transform.scale} 0 0 ${transform.scale} ${transform.translateX} ${transform.translateY})`;
 }
 
-export function localPointFromClient(
-  client: Point,
-  rect: { left: number; top: number },
-): Point {
-  return {
-    x: client.x - rect.left,
-    y: client.y - rect.top,
-  };
-}
-
-export function toSvgPoint(point: Point, transform: ScaleTranslate): Point {
-  return {
-    x: point.x * transform.scale + transform.translateX,
-    y: point.y * transform.scale + transform.translateY,
-  };
-}
-
 export function fromSvgPoint(point: Point, transform: ScaleTranslate): Point {
   return {
     x: (point.x - transform.translateX) / transform.scale,
@@ -132,6 +117,7 @@ export function treeViewportCenter(
   viewport: ViewportSize,
 ): Point {
   const rect = treeViewportRect(transformMatrix, viewport);
+
   return {
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2,

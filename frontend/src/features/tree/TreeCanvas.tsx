@@ -1,29 +1,31 @@
+import './TreeCanvas.css';
 import { Zoom } from '@visx/zoom';
 
-import { TreeScene } from './components/TreeScene';
-import { TreeDimensionsProvider, ZoomProvider } from './context';
-import { useStableParentSize } from './hooks/useStableParentSize';
-import { treeZoomConfig } from './lib/zoomConfig';
+import { TreeScene } from '@/features/tree/components/TreeScene';
+import { useMemo } from 'react';
+import { TreeDimensionsContext } from '@/features/tree/context/TreeDimensionsContext';
+import { ZoomProvider } from '@/features/tree/context/ZoomProvider';
+import { useStableParentSize } from '@/features/tree/hooks/useStableParentSize';
+import { treeZoomConfig } from '@/features/tree/lib/zoomConfig';
 
 const TreeCanvas = () => {
   const { parentRef, width, height } = useStableParentSize();
+  const dimensions = useMemo(() => ({ width, height }), [width, height]);
 
   return (
-    <div ref={parentRef} className="gt-treeview-canvas">
-      <TreeDimensionsProvider height={height} width={width}>
-        <Zoom<SVGSVGElement>
-          width={width}
-          height={height}
-          {...treeZoomConfig}
-        >
-          {(zoom) => (
-            <ZoomProvider zoom={zoom}>
-              <TreeScene />
-            </ZoomProvider>
-          )}
-        </Zoom>
-      </TreeDimensionsProvider>
-    </div>
+    <section className="gt-map-region" aria-label="Chess tree">
+      <div ref={parentRef} className="gt-treeview-canvas">
+        <TreeDimensionsContext.Provider value={dimensions}>
+          <Zoom<SVGSVGElement> width={width} height={height} {...treeZoomConfig}>
+            {(zoom) => (
+              <ZoomProvider zoom={zoom}>
+                <TreeScene />
+              </ZoomProvider>
+            )}
+          </Zoom>
+        </TreeDimensionsContext.Provider>
+      </div>
+    </section>
   );
 };
 

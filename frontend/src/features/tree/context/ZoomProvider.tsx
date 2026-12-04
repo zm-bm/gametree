@@ -1,7 +1,7 @@
-import React, { useRef, useLayoutEffect } from "react";
+import React, { useLayoutEffect, useRef } from 'react';
 
-import { TreeZoom } from "@/types";
-import { ZoomContext } from "./ZoomContext";
+import { ZoomContext } from '@/features/tree/context/ZoomContext';
+import type { TreeZoom } from '@/features/tree/types';
 
 type ZoomProviderProps = {
   children: React.ReactNode;
@@ -15,9 +15,5 @@ export const ZoomProvider: React.FC<ZoomProviderProps> = ({ children, zoom }) =>
     transformRef.current = zoom.transformMatrix;
   }, [zoom.transformMatrix]);
 
-  return (
-    <ZoomContext.Provider value={{ zoom, transformRef }}>
-      {children}
-    </ZoomContext.Provider>
-  );
+  return <ZoomContext.Provider value={{ zoom, transformRef }}>{children}</ZoomContext.Provider>;
 };

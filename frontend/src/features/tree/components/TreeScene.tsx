@@ -1,163 +1,78 @@
-import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useTreeZoom } from '@/features/tree/context/ZoomContext';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useContext, useRef } from 'react';
 
-import { RootState } from '@/store';
-import { openingsApi } from '@/store/openingsApi';
-import { selectCurrentId, selectTree } from '@/store/selectors';
-import type { SafeAreaEdge, SafeAreaReservedRect } from '@/features/tree/lib/hudSafeAreaCamera';
-import { TreeContainer } from './TreeContainer';
-import { SVGDefs } from './SVGDefs';
-import { TreeGrid } from './TreeGrid';
-import { useHudTreeNavigation } from '../hooks';
-import { TreeZoomControls, TreeHelp, TreeDPad, TreeMinimap, TreeErrorOverlays, TreeSettings } from './Overlays';
-import { TreeDimensionsContext, ZoomContext } from '../context';
-
-const BOARD_HUD_SAFE_AREA_SELECTOR = '[data-tree-safe-area="board-hud"]';
-
-const serializeSafeAreaRects = (rects: SafeAreaReservedRect[]) =>
-  rects
-    .map((rect) => [
-      rect.id,
-      rect.left,
-      rect.top,
-      rect.right,
-      rect.bottom,
-      rect.edges.join('|'),
-    ].join(':'))
-    .join(';');
-
-const getRelativeSafeAreaRect = (
-  id: string,
-  element: HTMLElement | null,
-  sceneElement: HTMLElement,
-  edges: SafeAreaEdge[],
-): SafeAreaReservedRect | null => {
-  if (!element) return null;
-
-  const sceneRect = sceneElement.getBoundingClientRect();
-  const elementRect = element.getBoundingClientRect();
-  const left = Math.max(0, elementRect.left - sceneRect.left);
-  const top = Math.max(0, elementRect.top - sceneRect.top);
-  const right = Math.min(sceneRect.width, elementRect.right - sceneRect.left);
-  const bottom = Math.min(sceneRect.height, elementRect.bottom - sceneRect.top);
-
-  if (right <= left || bottom <= top) return null;
-
-  return {
-    id,
-    left,
-    top,
-    right,
-    bottom,
-    edges,
-  };
-};
+import { dismissPreview } from '@/features/exploration/preview';
+import { openingsApi } from '@/features/exploration/api';
+import { selectCurrentId } from '@/features/exploration/selectors';
+import { TreeErrorOverlays } from '@/features/tree/components/Overlays/TreeErrorOverlays';
+import { TreeZoomControls } from '@/features/tree/components/Overlays/TreeZoomControls';
+import { TreeContents } from '@/features/tree/components/TreeContents';
+import { TreeGrid } from '@/features/tree/components/TreeGrid';
+import { TreeDimensionsContext } from '@/features/tree/context/TreeDimensionsContext';
+import { useTreeNavigation } from '@/features/tree/hooks/useTreeNavigation';
+import { useContinuationPreviews } from '@/features/exploration/hooks/useContinuationPreviews';
+import { useTreeControls } from '@/features/tree/hooks/useTreeControls';
+import { isZoomWheel } from '@/features/tree/lib/zoomConfig';
+import { selectTreeLayout } from '@/features/tree/selectors';
 
 export const TreeScene = () => {
   const { height, width } = useContext(TreeDimensionsContext);
-  const { zoom, transformRef } = useContext(ZoomContext);
-  const currentNodeId = useSelector((state: RootState) => selectCurrentId(state));
-  const tree = useSelector((state: RootState) => selectTree(state));
-  const hasTree = Boolean(tree);
-  const sceneRef = useRef<HTMLDivElement | null>(null);
-  const helpControlsRef = useRef<HTMLDivElement | null>(null);
-  const bottomLeftControlsRef = useRef<HTMLDivElement | null>(null);
-  const bottomRightControlsRef = useRef<HTMLDivElement | null>(null);
-  const [safeAreaRects, setSafeAreaRects] = useState<SafeAreaReservedRect[]>([]);
+  const dispatch = useAppDispatch();
 
-  const measureSafeAreaRects = useCallback(() => {
-    const sceneElement = sceneRef.current;
-    if (!sceneElement) return;
+  useContinuationPreviews();
 
-    const boardHudElement = document.querySelector<HTMLElement>(BOARD_HUD_SAFE_AREA_SELECTOR);
-    const measuredRects = [
-      getRelativeSafeAreaRect('board-hud', boardHudElement, sceneElement, ['left']),
-      getRelativeSafeAreaRect('help', helpControlsRef.current, sceneElement, ['top', 'right']),
-      getRelativeSafeAreaRect('bottom-left-controls', bottomLeftControlsRef.current, sceneElement, ['bottom']),
-      getRelativeSafeAreaRect(
-        'bottom-right-controls',
-        bottomRightControlsRef.current,
-        sceneElement,
-        ['bottom', 'right'],
-      ),
-    ].filter((rect): rect is SafeAreaReservedRect => rect !== null);
-
-    setSafeAreaRects((current) => {
-      if (serializeSafeAreaRects(current) === serializeSafeAreaRects(measuredRects)) {
-        return current;
-      }
-
-      return measuredRects;
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    let animationFrame = 0;
-    let secondAnimationFrame = 0;
-
-    const scheduleMeasure = () => {
-      window.cancelAnimationFrame(animationFrame);
-      animationFrame = window.requestAnimationFrame(measureSafeAreaRects);
-    };
-
-    const resizeObserver = typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(scheduleMeasure);
-    const boardHudElement = document.querySelector<HTMLElement>(BOARD_HUD_SAFE_AREA_SELECTOR);
-
-    [
-      sceneRef.current,
-      boardHudElement,
-      helpControlsRef.current,
-      bottomLeftControlsRef.current,
-      bottomRightControlsRef.current,
-    ].forEach((element) => {
-      if (element) resizeObserver?.observe(element);
-    });
-
-    scheduleMeasure();
-    secondAnimationFrame = window.requestAnimationFrame(scheduleMeasure);
-    window.addEventListener('resize', scheduleMeasure);
-
-    return () => {
-      window.cancelAnimationFrame(animationFrame);
-      window.cancelAnimationFrame(secondAnimationFrame);
-      window.removeEventListener('resize', scheduleMeasure);
-      resizeObserver?.disconnect();
-    };
-  }, [height, measureSafeAreaRects, width]);
-
-  const {
-    spring,
-    updateSpring,
-    handleZoom,
-    centerCurrent,
-  } = useHudTreeNavigation({ zoom, transformRef, width, height, safeAreaRects });
-  const {
-    isError,
-    isFetching,
-    error,
-    refetch,
-  } = openingsApi.useGetNodesQuery({ nodeId: currentNodeId });
+  const { zoom, transformRef } = useTreeZoom();
+  const currentNodeId = useAppSelector(selectCurrentId);
+  const layout = useAppSelector(selectTreeLayout);
+  const hasTree = Boolean(layout);
+  const { sceneRef, bottomLeftControlsRef, safeAreaRects, compact } =
+    useTreeControls(width, height);
+  const centerButtonRef = useRef<HTMLButtonElement>(null);
+  const { interruptCamera, handleZoom, centerCurrent, revealCurrent } = useTreeNavigation({
+    zoom,
+    transformRef,
+    width,
+    height,
+    safeAreaRects,
+    viewportRef: sceneRef,
+  });
+  const { isError, isFetching, error, refetch } = openingsApi.useGetNodesQuery({
+    nodeId: currentNodeId,
+  });
 
   return (
-    <div ref={sceneRef} className='relative h-full'>
+    <div ref={sceneRef} className="relative h-full">
       <svg
-        className='touch-none'
+        className="touch-none"
         width={width}
         height={height}
         cursor={zoom.isDragging ? 'grabbing' : 'grab'}
         ref={zoom.containerRef}
-        onMouseUp={updateSpring}
-        onTouchEnd={updateSpring}
+        onPointerDownCapture={() => dispatch(dismissPreview())}
+        onMouseDown={interruptCamera}
+        onTouchStart={interruptCamera}
+        onWheelCapture={(event) => {
+          if (isZoomWheel(event)) {
+            interruptCamera();
+          }
+          // Filter before the native gesture listeners, including zero-delta pinch events.
+          else {
+            event.stopPropagation();
+          }
+        }}
+        onMouseUp={interruptCamera}
+        onTouchEnd={interruptCamera}
       >
-        <SVGDefs/>
-
         <g transform={zoom.toString()}>
           <TreeGrid />
-          <TreeContainer
-            root={tree}
-          />
+          {layout && (
+            <TreeContents
+              layout={layout}
+              reservedRects={safeAreaRects}
+              onRevealCurrent={revealCurrent}
+            />
+          )}
         </g>
       </svg>
 
@@ -169,31 +84,19 @@ export const TreeScene = () => {
         onRetry={() => void refetch()}
       />
 
-      {/* top right overlays */}
-      <div ref={helpControlsRef} className="absolute top-2 right-2">
-        <TreeHelp />
-      </div>
-
-      {/* bottom left overlays */}
       <div
         ref={bottomLeftControlsRef}
-        className="absolute bottom-2 left-2 z-40 flex flex-col items-start gap-2 pointer-events-none"
         data-testid="tree-bottom-left-controls"
+        data-horizontal={height < 120}
+        data-compact={compact || width < 640}
+        className="absolute bottom-2 left-2 z-40"
       >
-        <TreeDPad />
-        <TreeSettings />
-      </div>
-
-      {/* bottom right overlays */}
-      <div
-        ref={bottomRightControlsRef}
-        className="absolute bottom-0 right-0 z-40 flex flex-col items-end gap-2 pointer-events-none"
-        data-testid="tree-bottom-right-controls"
-      >
-        <div className="pointer-events-auto mx-2">
-          <TreeZoomControls handleZoom={handleZoom} onCenterCurrent={centerCurrent} />
-        </div>
-        <TreeMinimap tree={tree} spring={spring} />
+        <TreeZoomControls
+          handleZoom={handleZoom}
+          scale={zoom.transformMatrix.scaleX}
+          onCenterCurrent={centerCurrent}
+          centerButtonRef={centerButtonRef}
+        />
       </div>
     </div>
   );

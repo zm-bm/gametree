@@ -1,0 +1,3 @@
+[data-tree-focus-root]:focus-visible {
+  outline: 1px solid var(--gt-current-node-border);
+}

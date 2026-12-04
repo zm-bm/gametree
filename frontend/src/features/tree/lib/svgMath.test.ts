@@ -6,14 +6,12 @@ import {
   centerTreePoint,
   fitBounds,
   fromSvgPoint,
-  localPointFromClient,
   svgMatrix,
-  toSvgPoint,
   toSvgRect,
   treeViewportCenter,
   treeViewportRect,
   zoomAtPoint,
-} from './svgMath';
+} from '@/features/tree/lib/svgMath';
 
 describe('svgMath', () => {
   it('computes bounds from points and returns null for empty input', () => {
@@ -47,24 +45,17 @@ describe('svgMath', () => {
     expect(svgMatrix(transform)).toBe('matrix(2.5 0 0 2.5 -25 -50)');
   });
 
-  it('converts local/client points and svg/tree points', () => {
-    expect(localPointFromClient({ x: 110, y: 75 }, { left: 10, top: 15 })).toEqual({
-      x: 100,
-      y: 60,
-    });
-
+  it('converts SVG points to tree coordinates and tree rectangles to SVG', () => {
     const transform = { scale: 2, translateX: 10, translateY: 20 };
-    const svgPoint = toSvgPoint({ x: 5, y: 7 }, transform);
 
-    expect(svgPoint).toEqual({ x: 20, y: 34 });
-    expect(fromSvgPoint(svgPoint, transform)).toEqual({ x: 5, y: 7 });
+    expect(fromSvgPoint({ x: 20, y: 34 }, transform)).toEqual({ x: 5, y: 7 });
 
-    expect(
-      toSvgRect(
-        { left: 2, top: 3, width: 4, height: 5 },
-        transform,
-      ),
-    ).toEqual({ x: 14, y: 26, width: 8, height: 10 });
+    expect(toSvgRect({ left: 2, top: 3, width: 4, height: 5 }, transform)).toEqual({
+      x: 14,
+      y: 26,
+      width: 8,
+      height: 10,
+    });
   });
 
   it('computes tree viewport rect and center from transform matrix', () => {
@@ -101,7 +92,12 @@ describe('svgMath', () => {
     };
 
     expect(
-      anchorTreePoint(matrix, { width: 300, height: 200 }, { x: 50, y: 10 }, { xRatio: 1 / 3, yRatio: 1 / 2 }),
+      anchorTreePoint(
+        matrix,
+        { width: 300, height: 200 },
+        { x: 50, y: 10 },
+        { xRatio: 1 / 3, yRatio: 1 / 2 },
+      ),
     ).toEqual({
       ...matrix,
       translateX: 0,

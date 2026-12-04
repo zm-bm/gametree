@@ -1,0 +1,7 @@
+.gt-tree-node:focus {
+  outline: none;
+}
+.gt-tree-node:focus-visible > rect:nth-of-type(2) {
+  stroke: var(--gt-current-node-border);
+  stroke-width: 2.5;
+}

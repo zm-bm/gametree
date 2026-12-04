@@ -2,8 +2,9 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { theoryApi } from '@/features/theory/api';
 import type { TheoryLookupResult, TheorySnippet } from '@/features/theory/types';
-import { ui } from '@/store/slices';
-import { renderWithProviders, setupTestStore } from '@/test/renderLegacyApp';
+import { positionSelected } from '@/features/exploration/events';
+import { renderWithProviders, setupTestStore } from '@/test/renderWithProviders';
+import { routeFixture } from '@/test/chessFixtures';
 import { deferred, jsonResponse } from '@/test/http';
 import TheoryReader from './TheoryReader';
 
@@ -19,7 +20,7 @@ async function renderNote(snippets: TheorySnippet[], overrides: Partial<TheoryLo
     snippets,
     ...overrides,
   };
-  const store = setupTestStore({ ui: { currentId: result.requestedNodeId } });
+  const store = setupTestStore({ exploration: routeFixture(result.requestedNodeId.split(',')) });
 
   await store.dispatch(
     theoryApi.util.upsertQueryData('getTheoryByNode', { nodeId: result.requestedNodeId }, result),
@@ -63,7 +64,7 @@ it('shows the full note and resets its scroll on selection', async () => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => {}));
 
   act(() => {
-    store.dispatch(ui.actions.setCurrent('d2d4'));
+    store.dispatch(positionSelected({ id: 'd2d4' }));
   });
 
   expect(reader.scrollTop).toBe(0);
@@ -102,13 +103,13 @@ it('ignores a late previous-route response after the new route has no note', asy
     );
   });
 
-  const store = setupTestStore({ ui: { currentId: 'e2e4' } });
+  const store = setupTestStore({ exploration: routeFixture(['e4']) });
 
   renderWithProviders(<TheoryReader />, { store });
   await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
 
   act(() => {
-    store.dispatch(ui.actions.setCurrent('d2d4'));
+    store.dispatch(positionSelected({ id: 'd2d4' }));
   });
 
   await screen.findByText('No Wikibooks note for this position.');
@@ -134,7 +135,7 @@ it('ignores a late previous-route response after the new route has no note', asy
 
 it('retries an unavailable note through the real query boundary and sanitizes markup', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(jsonResponse({}, 503));
-  const store = setupTestStore({ ui: { currentId: 'e2e4' } });
+  const store = setupTestStore({ exploration: routeFixture(['e4']) });
 
   renderWithProviders(<TheoryReader />, { store });
   await screen.findByText('Wikibooks note unavailable.');

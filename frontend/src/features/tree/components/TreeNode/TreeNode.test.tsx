@@ -1,156 +1,178 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { PROMOTION_ROUTE, routeFixture } from '@/test/chessFixtures';
+import { selectCurrentFen } from '@/features/exploration/selectors';
+import { TreeNode } from '@/features/tree/components/TreeNode/TreeNode';
+import { getMoveFromPathId } from '@/shared/chess/path';
+import { createTestLayoutNode } from '@/test/treeFixtures';
+import { createTestTreeStoreNode } from '@/test/explorationFixtures';
+import { renderTreeViewWithContexts } from '@/test/renderTree';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-import {
-  createTestMove,
-  createTestHierarchyPointNode,
-  createTestTreeStoreNode,
-  renderTreeViewWithContexts,
-} from '@/test/hierarchyFixtures';
-import { TreeNode } from './TreeNode';
+const move = getMoveFromPathId('e2e4')!;
+const node = createTestLayoutNode({ id: 'e2e4' });
 
-const treeNodeButtonsMock = vi.fn((_: unknown) => <g data-testid="tree-node-buttons" />);
-const treeNodeLoadingIndicatorMock = vi.fn((_: unknown) => <g data-testid="tree-node-loading" />);
-const treeNodeMoveLabelMock = vi.fn((_: unknown) => <g data-testid="tree-node-move-label" />);
-const treeNodeMoveFrequencyMock = vi.fn((_: unknown) => <g data-testid="tree-node-move-frequency" />);
-const treeNodePinnedBadgeMock = vi.fn((_: unknown) => <g data-testid="tree-node-pinned-badge" />);
-const treeNodeWinFrequencyMock = vi.fn((_: unknown) => <g data-testid="tree-node-win-frequency" />);
-
-const handleNodeClickMock = vi.fn();
-const handleNodeMouseEnterMock = vi.fn();
-const handleNodeMouseLeaveMock = vi.fn();
-const useTreeNodeInteractionsMock = vi.fn((_: unknown) => ({
-  isNodeHovered: true,
-  handleNodeClick: handleNodeClickMock,
-  handleNodeMouseEnter: handleNodeMouseEnterMock,
-  handleNodeMouseLeave: handleNodeMouseLeaveMock,
-}));
-
-const baseNode = createTestHierarchyPointNode({
-  id: 'e2e4',
-  node: {
-    move: createTestMove(),
-    loading: false,
-  },
-});
-
-const loadingNode = createTestHierarchyPointNode({
-  id: 'e2e4',
-  node: {
-    move: createTestMove(),
-    loading: true,
-  },
-});
-
-vi.mock('./index', () => ({
-  TreeNodeButtons: (props: unknown) => treeNodeButtonsMock(props),
-  TreeNodeLoadingIndicator: (props: unknown) => treeNodeLoadingIndicatorMock(props),
-  TreeNodeMoveLabel: (props: unknown) => treeNodeMoveLabelMock(props),
-  TreeNodeMoveFrequency: (props: unknown) => treeNodeMoveFrequencyMock(props),
-  TreeNodePinnedBadge: (props: unknown) => treeNodePinnedBadgeMock(props),
-  TreeNodeWinFrequency: (props: unknown) => treeNodeWinFrequencyMock(props),
-}));
-
-vi.mock('../../hooks/useTreeNodeInteractions', () => ({
-  useTreeNodeInteractions: (args: unknown) => useTreeNodeInteractionsMock(args),
-}));
-
-const basePreloadedState = {
-  ui: {
-    currentId: 'e2e4',
-    treeSource: 'otb' as const,
-  },
-  tree: {
-    nodes: {
-      '': createTestTreeStoreNode({ id: '', children: ['e2e4'] }),
-      e2e4: createTestTreeStoreNode({
-        id: 'e2e4',
-        move: createTestMove(),
-      }),
+const options = {
+  preloadedState: {
+    exploration: {
+      nodes: {
+        '': createTestTreeStoreNode({ children: ['e2e4'] }),
+        e2e4: createTestTreeStoreNode({ id: 'e2e4', move }),
+      },
     },
-    pinnedNodes: [] as string[],
-    lastVisitedChildByParent: {},
   },
 };
 
 describe('TreeNode', () => {
-  beforeEach(() => {
-    treeNodeButtonsMock.mockClear();
-    treeNodeLoadingIndicatorMock.mockClear();
-    treeNodeMoveLabelMock.mockClear();
-    treeNodeMoveFrequencyMock.mockClear();
-    treeNodePinnedBadgeMock.mockClear();
-    treeNodeWinFrequencyMock.mockClear();
-    handleNodeClickMock.mockClear();
-    handleNodeMouseEnterMock.mockClear();
-    handleNodeMouseLeaveMock.mockClear();
-    useTreeNodeInteractionsMock.mockClear();
-  });
-
-  it('renders full node contents and wires interaction handlers', () => {
+  it('renders move notation with an interaction target that contains the node', () => {
     const { container } = renderTreeViewWithContexts(
       <svg>
-        <TreeNode node={baseNode} x={10} y={20} />
+        <TreeNode node={node} />
+      </svg>,
+      options,
+    );
+    const [target, box] = container.querySelectorAll('rect');
+
+    expect(screen.getByText('e4')).toBeInTheDocument();
+    expect(Number(target.getAttribute('width'))).toBeGreaterThanOrEqual(
+      Number(box.getAttribute('width')),
+    );
+    expect(Number(target.getAttribute('height'))).toBeGreaterThanOrEqual(44);
+    expect(Number(target.getAttribute('height'))).toBeGreaterThan(
+      Number(box.getAttribute('height')),
+    );
+  });
+
+  it('allows long promotion notation to expand the box without changing its height', () => {
+    const short = renderTreeViewWithContexts(
+      <svg>
+        <TreeNode node={node} />
+      </svg>,
+      options,
+    );
+    const shortBox = short.container.querySelectorAll('rect')[1];
+    const shortWidth = Number(shortBox.getAttribute('width'));
+    const shortHeight = shortBox.getAttribute('height');
+    short.unmount();
+
+    const fixture = routeFixture([...PROMOTION_ROUTE, 'bxa8=N']);
+    const long = createTestLayoutNode({ id: fixture.currentId });
+    const { container } = renderTreeViewWithContexts(
+      <svg>
+        <TreeNode node={long} />
+      </svg>,
+      {
+        preloadedState: { exploration: fixture },
+      },
+    );
+    const box = container.querySelectorAll('rect')[1];
+
+    expect(screen.getByText('bxa8=N')).toBeInTheDocument();
+    expect(Number(box.getAttribute('width'))).toBeGreaterThan(shortWidth);
+    expect(box).toHaveAttribute('height', shortHeight);
+  });
+
+  it('selects the move and keeps the board synchronized when clicked', () => {
+    const { store } = renderTreeViewWithContexts(
+      <svg>
+        <TreeNode node={node} />
+      </svg>,
+      options,
+    );
+    const marker = screen.getByRole('button', { name: 'Explore e4' });
+
+    fireEvent.click(marker);
+    expect(store.getState().exploration.currentId).toBe('e2e4');
+    expect(selectCurrentFen(store.getState())).toBe(move.after);
+    expect(marker).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByText('e4')).toBeInTheDocument();
+  });
+
+  it('marks the selected route and updates it when switching branches', () => {
+    const line = routeFixture(['e4', 'e5', 'Nf3']);
+    const alternative = routeFixture(['d4']);
+    const ids = ['', 'e2e4', 'e2e4,e7e5', 'e2e4,e7e5,g1f3', 'd2d4'];
+    const { container } = renderTreeViewWithContexts(
+      <svg>
+        {ids.map((id) => (
+          <TreeNode key={id} node={createTestLayoutNode({ id })} />
+        ))}
       </svg>,
       {
         preloadedState: {
-          ...basePreloadedState,
-          tree: {
-            ...basePreloadedState.tree,
-            pinnedNodes: ['e2e4'],
+          exploration: {
+            ...line,
+            currentId: 'e2e4,e7e5',
+            nodes: { ...alternative.nodes, ...line.nodes },
           },
         },
-      }
+      },
+    );
+    const highlightedIds = () =>
+      [...container.querySelectorAll('[data-on-route="true"]')].map((node) =>
+        node.getAttribute('data-id'),
+      );
+
+    expect(highlightedIds()).toEqual(['', 'e2e4', 'e2e4,e7e5']);
+    expect(screen.getByRole('button', { name: 'Explore e5' })).toHaveAttribute(
+      'aria-current',
+      'step',
     );
 
-    expect(screen.getByTestId('tree-node-buttons')).toBeInTheDocument();
-    expect(screen.getByTestId('tree-node-pinned-badge')).toBeInTheDocument();
-    expect(screen.getByTestId('tree-node-move-frequency')).toBeInTheDocument();
-    expect(screen.getByTestId('tree-node-win-frequency')).toBeInTheDocument();
-    expect(screen.getByTestId('tree-node-move-label')).toBeInTheDocument();
-    expect(treeNodeLoadingIndicatorMock).not.toHaveBeenCalled();
-
-    const nodeGroup = container.querySelector('g[data-id="e2e4"]');
-    expect(nodeGroup).toBeInTheDocument();
-    expect(nodeGroup).toHaveAttribute('data-fen', 'after-fen');
-    expect(nodeGroup).toHaveAttribute('data-move', 'e2e4');
-
-    const animatedGroup = container.querySelector('g');
-    expect(animatedGroup).toBeInTheDocument();
-    if (!animatedGroup || !nodeGroup) throw new Error('Expected groups to render');
-
-    fireEvent.mouseEnter(animatedGroup);
-    fireEvent.mouseLeave(animatedGroup);
-    fireEvent.click(nodeGroup);
-
-    expect(handleNodeMouseEnterMock).toHaveBeenCalledTimes(1);
-    expect(handleNodeMouseLeaveMock).toHaveBeenCalledTimes(1);
-    expect(handleNodeClickMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Explore d4' }));
+    expect(highlightedIds()).toEqual(['', 'd2d4']);
+    expect(screen.getByRole('button', { name: 'Explore d4' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    expect(screen.getByRole('button', { name: 'Explore e5' })).not.toHaveAttribute('aria-current');
   });
 
-  it('hides drawer/metadata in minimap mode and still shows loading indicator', () => {
-    renderTreeViewWithContexts(
+  it.each(['Enter', ' '])('supports %s keyboard activation', (key) => {
+    const { store } = renderTreeViewWithContexts(
       <svg>
-        <TreeNode node={loadingNode} x={0} y={0} minimap={true} />
+        <TreeNode node={node} />
       </svg>,
-      { preloadedState: basePreloadedState }
+      options,
     );
 
-    expect(screen.queryByTestId('tree-node-buttons')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('tree-node-move-frequency')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('tree-node-win-frequency')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('tree-node-move-label')).not.toBeInTheDocument();
-    expect(screen.getByTestId('tree-node-loading')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Explore e4' }), { key });
+    expect(store.getState().exploration.currentId).toBe('e2e4');
   });
+});
 
-  it('does not render drawer when showButtonDrawer is false', () => {
-    renderTreeViewWithContexts(
-      <svg>
-        <TreeNode node={baseNode} x={0} y={0} showButtonDrawer={false} />
-      </svg>,
-      { preloadedState: basePreloadedState }
-    );
+it('delays hover, bridges short gaps, and invalidates pending previews on selection and unmount', () => {
+  vi.useFakeTimers();
 
-    expect(screen.queryByTestId('tree-node-buttons')).not.toBeInTheDocument();
-  });
+  const { store, unmount } = renderTreeViewWithContexts(
+    <svg>
+      <TreeNode node={node} />
+    </svg>,
+    options,
+  );
+  const marker = screen.getByRole('button', { name: 'Explore e4' });
+
+  fireEvent.mouseEnter(marker);
+  act(() => vi.advanceTimersByTime(139));
+  expect(store.getState().exploration.hoverId).toBeNull();
+
+  act(() => vi.advanceTimersByTime(1));
+  expect(store.getState().exploration.hoverId).toBe('e2e4');
+
+  fireEvent.mouseLeave(marker);
+  act(() => vi.advanceTimersByTime(249));
+  expect(store.getState().exploration.hoverId).toBe('e2e4');
+
+  act(() => vi.advanceTimersByTime(1));
+  expect(store.getState().exploration.hoverId).toBeNull();
+
+  fireEvent.mouseEnter(marker);
+  fireEvent.click(marker);
+  act(() => vi.runOnlyPendingTimers());
+  expect(store.getState().exploration.currentId).toBe('e2e4');
+  expect(store.getState().exploration.hoverId).toBeNull();
+
+  fireEvent.mouseEnter(marker);
+  unmount();
+  act(() => vi.runOnlyPendingTimers());
+  expect(store.getState().exploration.hoverId).toBeNull();
 });

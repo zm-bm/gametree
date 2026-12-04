@@ -1,95 +1,91 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HierarchyPointLink } from '@visx/hierarchy/lib/types';
+import { act, fireEvent } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-import { createTestTreeViewNode, renderTreeViewWithContexts } from '@/test/hierarchyFixtures';
-import { TreeLink } from './TreeLink';
-import { colorScale } from '../lib/colors';
-import type { TreeViewNode } from '@/types';
+import type { SourceStats } from '@/features/exploration/types';
+import { TreeLink } from '@/features/tree/components/TreeLink';
+import { createTestLayoutNode } from '@/test/treeFixtures';
+import { createTestNodeStats, createTestTreeStoreNode } from '@/test/explorationFixtures';
+import { createTestMove } from '@/test/chessFixtures';
+import { renderTreeViewWithContexts } from '@/test/renderTree';
 
-const getNodeWinScoreMock = vi.fn((node: { id: string }) => (node.id === 'target' ? 0.8 : 0.2));
-const getTreeLinkFrequencyMock = vi.fn((_: { id: string }, __: { id: string }) => 0.5);
-
-vi.mock('@/shared/tree', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/shared/tree')>();
-  return {
-    ...actual,
-    getNodeWinScore: (node: { id: string }) => getNodeWinScoreMock(node),
-    getTreeLinkFrequency: (source: { id: string }, target: { id: string }) => getTreeLinkFrequencyMock(source, target),
+// Synthetic geometry fixture: notation varies to exercise edge attachment bounds.
+function renderLink(
+  stats: SourceStats,
+  san = 'e4',
+  parent = { white: 40, draws: 20, black: 40, total: 100 },
+) {
+  const link = {
+    source: createTestLayoutNode({ childIds: ['e2e4'] }),
+    target: createTestLayoutNode({ id: 'e2e4', x: 120, y: 50, parentId: '' }),
   };
-});
+  const nodes = {
+    '': createTestTreeStoreNode({
+      positionStats: createTestNodeStats({ otb: parent }),
+      children: ['e2e4'],
+    }),
+    e2e4: createTestTreeStoreNode({
+      id: 'e2e4',
+      move: createTestMove({ san }),
+      edgeStats: createTestNodeStats({ otb: stats }),
+      childrenLoaded: false,
+    }),
+  };
 
-vi.mock('../lib/colors', () => ({
-  colorScale: vi.fn(() => 'rgb(1, 2, 3)'),
-}));
-
-vi.mock('react-spring', () => ({
-  animated: {
-    path: (props: React.ComponentProps<'path'>) => <path data-testid="tree-link" {...props} />,
-  },
-  to: (
-    values: [number, number, number, number],
-    mapper: (sx: number, sy: number, tx: number, ty: number) => string,
-  ) => mapper(...values),
-}));
-
-const sourceNode = { data: createTestTreeViewNode({ id: 'source' }) };
-const targetNode = { data: createTestTreeViewNode({ id: 'target' }) };
-
-const link = {
-  source: sourceNode,
-  target: targetNode,
-} as unknown as HierarchyPointLink<TreeViewNode>;
-
-const renderTreeLink = (uiStateOverrides: {
-  treeWinRateComparison: 'absolute' | 'relative';
-  boardOrientation: 'white' | 'black';
-}) => {
   return renderTreeViewWithContexts(
     <svg>
-      <TreeLink link={link} sourceX={10} sourceY={20} targetX={30} targetY={100} minimap={true} />
+      <TreeLink link={link} scale={1} />
     </svg>,
-    {
-      preloadedState: {
-        ui: {
-          treeWinRateComparison: uiStateOverrides.treeWinRateComparison,
-          boardOrientation: uiStateOverrides.boardOrientation,
-        },
-      },
-    }
+    { preloadedState: { exploration: { nodes, currentId: 'e2e4' } } },
   );
-};
+}
 
-describe('TreeLink', () => {
-  beforeEach(() => {
-    getNodeWinScoreMock.mockClear();
-    getTreeLinkFrequencyMock.mockClear();
-    vi.mocked(colorScale).mockClear();
+describe('TreeLink outcome encoding', () => {
+  it('attaches to the long promotion label at its actual boundary', () => {
+    const { container } = renderLink({ white: 100, draws: 0, black: 0, total: 100 }, 'gxh8=Q+');
+    expect(container.querySelector('path')?.getAttribute('d')).toMatch(/^M33,0 C.* 79,50$/);
   });
 
-  it('uses absolute win-rate color for target node by default', () => {
-    const { getByTestId } = renderTreeLink({
-      treeWinRateComparison: 'absolute',
-      boardOrientation: 'white',
-    });
+  it('uses a dashed outline without fabricated outcomes when no data is recorded', () => {
+    const { container } = renderLink({ white: 0, draws: 0, black: 0, total: 0 });
 
-    const path = getByTestId('tree-link');
-    expect(path).toBeInTheDocument();
-    expect(path).toHaveAttribute('fill', 'rgb(1, 2, 3)');
-    expect(path.getAttribute('d')).toBeTruthy();
-
-    expect(getTreeLinkFrequencyMock).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(colorScale)).toHaveBeenCalledWith(0.8);
+    expect(container.querySelectorAll('[data-outcome]')).toHaveLength(0);
+    expect(container.querySelector('path')).toHaveAttribute('stroke-dasharray');
+    expect(container.querySelector('path')?.getAttribute('d')).not.toContain('NaN');
   });
+});
 
-  it('uses relative score delta and minimap class when enabled', () => {
-    const { getByTestId } = renderTreeLink({
-      treeWinRateComparison: 'relative',
-      boardOrientation: 'black',
-    });
+it('previews the destination, bridges short departures, and ignores drag crossings', () => {
+  vi.useFakeTimers();
 
-    const path = getByTestId('tree-link');
-    expect(path).toHaveClass('stroke-1');
-    const firstColorInput = vi.mocked(colorScale).mock.calls[0]?.[0];
-    expect(firstColorInput).toBeCloseTo(-0.3);
-  });
+  const { container, store, unmount } = renderLink({ white: 50, draws: 20, black: 30, total: 100 });
+  const hit = container.querySelector('[data-edge-hover]')!;
+
+  fireEvent.mouseEnter(hit, { buttons: 1 });
+  act(() => vi.runOnlyPendingTimers());
+  expect(store.getState().exploration.hoverId).toBeNull();
+
+  fireEvent.mouseLeave(hit);
+  fireEvent.mouseEnter(hit, { buttons: 0 });
+  act(() => vi.advanceTimersByTime(139));
+  expect(store.getState().exploration.hoverId).toBeNull();
+
+  act(() => vi.advanceTimersByTime(1));
+  expect(store.getState().exploration.hoverId).toBe('e2e4');
+
+  fireEvent.mouseLeave(hit);
+  act(() => vi.advanceTimersByTime(200));
+  expect(store.getState().exploration.hoverId).toBe('e2e4');
+
+  fireEvent.mouseEnter(hit);
+  act(() => vi.advanceTimersByTime(300));
+  expect(store.getState().exploration.hoverId).toBe('e2e4');
+
+  fireEvent.mouseLeave(hit);
+  act(() => vi.advanceTimersByTime(250));
+  expect(store.getState().exploration.hoverId).toBeNull();
+
+  fireEvent.mouseEnter(hit);
+  unmount();
+  act(() => vi.runOnlyPendingTimers());
+  expect(store.getState().exploration.hoverId).toBeNull();
 });

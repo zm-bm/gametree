@@ -1,109 +1,58 @@
-import { useCallback, useContext, useMemo } from "react";
-import { HierarchyPointLink } from "@visx/hierarchy/lib/types";
-import { animated, to } from "react-spring";
-import { FluidValue } from '@react-spring/shared';
-import { useSelector } from "react-redux";
+import { useAppSelector } from '@/app/hooks';
+import { memo } from 'react';
 
-import { cn } from "@/shared/cn";
-import { RootState } from "@/store";
-import { selectBoardOrientation, selectTreeWinRateComparison } from "@/store/selectors";
-import { getNodeWinScore, getTreeLinkFrequency } from "@/shared/tree";
-import { TreeViewNode } from "@/types";
-import { TreeDimensionsContext } from "../context/TreeDimensionsContext";
-import { colorScale } from "../lib/colors";
+import { getTreeLinkFrequency } from '@/features/exploration/lib/stats';
+import {
+  selectCurrentId,
+  selectTreeNodeMap,
+  selectTreeSource,
+} from '@/features/exploration/selectors';
+import { treeEdgeWidth, treeNodeGeometry } from '@/features/tree/lib/treeMetrics';
+import { useTreeHoverPreview } from '@/features/tree/hooks/useTreeHoverPreview';
+import type { TreeLayoutLink } from '@/features/tree/types';
 
-function buildTreeLinkPath(
-  sourceX: number,
-  sourceY: number,
-  targetX: number,
-  targetY: number,
-  nodeRadius: number,
-  width: number
-): string {
-  const midHorizontal = (sourceY + targetY) / 2;
-  const curveOffset = Math.min(80, (targetY - sourceY) * 0.4);
-  const controlHorizontal = midHorizontal - curveOffset;
-  const topVertical = targetX - width / 2;
-  const bottomVertical = targetX + width / 2;
-  const verticalOffset = nodeRadius * 2 / 3;
-  const sourceRightEdge = sourceY + nodeRadius - 1;
-  const targetLeftEdge = targetY - nodeRadius + 1;
-
-  const start = `M${sourceRightEdge},${sourceX - verticalOffset}`;
-  const ctrl1 = `C${controlHorizontal},${sourceX} ${midHorizontal},${topVertical} ${targetLeftEdge},${topVertical}`;
-  const lineT = `L${targetLeftEdge},${bottomVertical}`;
-  const ctrl2 = `C${midHorizontal},${bottomVertical} ${controlHorizontal},${sourceX} ${sourceRightEdge},${sourceX + verticalOffset}`;
-  return `${start} ${ctrl1} ${lineT} ${ctrl2} Z`;
+interface TreeLinkProps {
+  link: TreeLayoutLink;
+  scale: number;
 }
 
-function getTreeLinkWidth(
-  frequency: number,
-  nodeRadius: number,
-  minimap: boolean
-): number {
-  const minWidth = minimap ? nodeRadius * 2 / 3 : nodeRadius / 3;
-  const maxWidth = nodeRadius * 2 - 8;
-  const scaledWidth = (maxWidth - minWidth) * frequency + minWidth;
-  return Math.min(scaledWidth, maxWidth);
-}
+export const TreeLink = memo(function TreeLink({ link, scale }: TreeLinkProps) {
+  const preview = useTreeHoverPreview(link.target.id);
+  const source = useAppSelector(selectTreeSource);
+  const currentId = useAppSelector(selectCurrentId);
+  const sourceNode = useAppSelector((state) => selectTreeNodeMap(state)[link.source.id]);
+  const targetNode = useAppSelector((state) => selectTreeNodeMap(state)[link.target.id]);
+  const moveStats = targetNode?.edgeStats[source];
+  const frequency =
+    sourceNode && targetNode ? getTreeLinkFrequency(sourceNode, targetNode, source) : 0;
+  const width = treeEdgeWidth(frequency);
+  const sourcePort = treeNodeGeometry(sourceNode?.move?.san).right;
+  const targetPort = treeNodeGeometry(targetNode?.move?.san).left;
+  const onRoute = link.target.id === currentId || currentId.startsWith(`${link.target.id},`);
 
-export interface TreeLinkProps {
-  link: HierarchyPointLink<TreeViewNode>;
-  sourceX: FluidValue<number> | number;
-  sourceY: FluidValue<number> | number;
-  targetX: FluidValue<number> | number;
-  targetY: FluidValue<number> | number;
-  minimap?: boolean;
-}
-
-export const TreeLink = ({
-  link,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
-  minimap = false,
-}: TreeLinkProps) => {
-  const { nodeRadius } = useContext(TreeDimensionsContext);
-  const winRateComparison = useSelector((s: RootState) => selectTreeWinRateComparison(s));
-  const boardOrientation = useSelector((s: RootState) => selectBoardOrientation(s));
-  
-  const pathGenerator = useCallback((
-    sourceX: number, 
-    sourceY: number, 
-    targetX: number, 
-    targetY: number
-  ) => {
-    const frequency = getTreeLinkFrequency(link.source.data, link.target.data);
-    const width = getTreeLinkWidth(frequency, nodeRadius, minimap);
-    return buildTreeLinkPath(sourceX, sourceY, targetX, targetY, nodeRadius, width);
-  }, [nodeRadius, minimap, link]);
-
-  const linkFill = useMemo(() => {
-    const orientationFactor = boardOrientation === 'white' ? 1 : -1;
-    const targetScore = getNodeWinScore(link.target.data) * orientationFactor;
-    if (winRateComparison === "absolute") {
-      return colorScale(targetScore);
-    }
-
-    const sourceScore = getNodeWinScore(link.source.data) * orientationFactor;
-    const relativeScore = (targetScore - sourceScore) / 2;
-    return colorScale(relativeScore);
-  }, [link.source.data, link.target.data, winRateComparison, boardOrientation]);
+  const startX = link.source.x + sourcePort - 1;
+  const endX = link.target.x + targetPort + 1;
+  const middleX = (startX + endX) / 2;
+  const path = `M${startX},${link.source.y} C${middleX},${link.source.y} ${middleX},${link.target.y} ${endX},${link.target.y}`;
 
   return (
-    <animated.path
-      className={cn(
-        'stroke-[0.75] stroke-lightmode-900/60 dark:stroke-white', {
-        ['stroke-1']: minimap,
-      })}
-      d={to(
-        [sourceX, sourceY, targetX, targetY],
-        (sx, sy, tx, ty) => pathGenerator(sx, sy, tx, ty)
-      )}
-      fill={linkFill}
-      filter="url(#linkShadow)"
-      vectorEffect="non-scaling-stroke"
-    />
+    <g data-edge-target={link.target.id} fill="none" pointerEvents="none" {...preview}>
+      <path
+        d={path}
+        stroke={onRoute ? 'var(--gt-selected-line)' : 'var(--gt-text-muted)'}
+        strokeWidth={width + (onRoute ? 3 : 0.5)}
+        strokeDasharray={moveStats?.total ? undefined : '3 3'}
+      />
+      {/* Five screen pixels of tolerance on either side, even when zoomed out. */}
+      <path
+        data-edge-hover=""
+        d={path}
+        stroke="transparent"
+        strokeWidth={width * scale + 10}
+        vectorEffect="non-scaling-stroke"
+        pointerEvents="stroke"
+        aria-hidden="true"
+      />
+    </g>
   );
-};
+});

@@ -1,6 +1,6 @@
 import type { TheorySnippet } from '@/features/theory/types';
-import { useSelector as useAppSelector } from 'react-redux';
-import { selectCurrentId } from '@/store/selectors';
+import { useAppSelector } from '@/app/hooks';
+import { selectCurrentId } from '@/features/exploration/selectors';
 import { theoryApi } from '@/features/theory/api';
 import '@/features/theory/components/TheoryReader.css';
 import { formatMoveLine, getSanHistoryFromPathId } from '@/shared/chess/path';

@@ -1,58 +1,84 @@
-import React, { useMemo } from "react";
-import { HierarchyPointNode } from "d3-hierarchy";
-import { TreeViewNode } from "@/types";
+import './TreeContents.css';
+import { useTreeZoom } from '@/features/tree/context/ZoomContext';
+import { useAppSelector } from '@/app/hooks';
+import { selectCurrentVisibleId, selectTreeNodeMap } from '@/features/exploration/selectors';
+import { TreeLink } from '@/features/tree/components/TreeLink';
+import { TreeNode } from '@/features/tree/components/TreeNode/TreeNode';
+import { TreeDimensionsContext } from '@/features/tree/context/TreeDimensionsContext';
+import { useTreeFocus } from '@/features/tree/hooks/useTreeFocus';
+import { nodeIsUnobscured } from '@/features/tree/lib/nodeVisibility';
+import type { SafeAreaReservedRect } from '@/features/tree/lib/safeAreaCamera';
+import { treeViewportRect } from '@/features/tree/lib/svgMath';
+import { visibleGeometry } from '@/features/tree/lib/visibleGeometry';
+import type { TreeLayout } from '@/features/tree/types';
+import { memo, useContext } from 'react';
 
-import { TreeLink } from "./TreeLink";
-import { TreeNode } from "./TreeNode";
-import { useAnimatedTreeLayout } from "../hooks";
+const noRects: SafeAreaReservedRect[] = [];
 
-export interface TreeContentsProps {
-  tree: HierarchyPointNode<TreeViewNode>;
-  layoutKey: string;
-  minimap?: boolean;
+const noReveal = () => {};
+
+interface TreeContentsProps {
+  layout: TreeLayout;
+  reservedRects?: SafeAreaReservedRect[];
+  onRevealCurrent?: () => void;
 }
 
-const TreeContentsBase = ({
-  tree,
-  layoutKey,
-  minimap = false,
-}: TreeContentsProps) => {
-  const links = useMemo(() => {
-    // Visx mutates the hierarchy object in place when nodeSize changes.
-    void layoutKey;
-    return tree.links();
-  }, [tree, layoutKey]);
-  const nodes = useMemo(() => {
-    // Visx mutates the hierarchy object in place when nodeSize changes.
-    void layoutKey;
-    return tree.descendants();
-  }, [tree, layoutKey]);
-  const { ax, ay } = useAnimatedTreeLayout(nodes);
+export const TreeContents = memo(function TreeContents({
+  layout,
+  reservedRects = noRects,
+  onRevealCurrent = noReveal,
+}: TreeContentsProps) {
+  const { zoom } = useTreeZoom();
+  const { width, height } = useContext(TreeDimensionsContext);
+  const currentId = useAppSelector(selectCurrentVisibleId);
+  const data = useAppSelector(selectTreeNodeMap);
+  const current = layout.byId[currentId];
+  const currentVisible = Boolean(
+    current &&
+    nodeIsUnobscured(
+      current,
+      zoom.transformMatrix,
+      { width, height },
+      reservedRects,
+      data[currentId]?.move?.san,
+    ),
+  );
+  const focus = useTreeFocus(layout, currentId, currentVisible, onRevealCurrent);
+  const visible = visibleGeometry(
+    layout.nodes,
+    layout.links,
+    treeViewportRect(zoom.transformMatrix, { width, height }),
+  );
+  const nodes = new Map(visible.nodes.map((node) => [node.id, node]));
+
+  focus.pinned.forEach((id) => {
+    if (layout.byId[id]) {
+      nodes.set(id, layout.byId[id]);
+    }
+  });
 
   return (
-    <>
-      {links.map(link => (
-        <TreeLink
-          key={`link-${link.source.data.id}-${link.target.data.id}`}
-          link={link}
-          sourceX={minimap ? link.source.x : ax(link.source.data.id)}
-          sourceY={minimap ? link.source.y : ay(link.source.data.id)}
-          targetX={minimap ? link.target.x : ax(link.target.data.id)}
-          targetY={minimap ? link.target.y : ay(link.target.data.id)}
-          minimap={minimap}
-        />
+    <g
+      ref={focus.rootRef}
+      data-tree-focus-root=""
+      role="group"
+      aria-label="Chess tree navigation"
+      tabIndex={focus.fallbackTabIndex}
+      onFocusCapture={focus.onFocusCapture}
+      onBlurCapture={focus.onBlurCapture}
+      onKeyDownCapture={focus.onKeyDownCapture}
+      onKeyUpCapture={focus.onKeyUpCapture}
+    >
+      {visible.links.map((link) => (
+        <TreeLink key={link.target.id} link={link} scale={zoom.transformMatrix.scaleX} />
       ))}
-      {nodes.map(node => (
+      {[...nodes.values()].map((node) => (
         <TreeNode
-          key={`node-${node.data.id}`}
+          key={node.id}
           node={node}
-          x={minimap ? node.x : ax(node.data.id)}
-          y={minimap ? node.y : ay(node.data.id)}
-          minimap={minimap}
+          tabIndex={currentVisible && node.id === currentId ? 0 : -1}
         />
       ))}
-    </>
+    </g>
   );
-};
-
-export const TreeContents = React.memo(TreeContentsBase);
+});

@@ -1,39 +1,38 @@
-import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-
+import { describe, expect, it, vi } from 'vitest';
 import { TreeZoomControls } from './TreeZoomControls';
 
-describe('TreeZoomControls', () => {
-  it('renders zoom control buttons', () => {
-    render(<TreeZoomControls handleZoom={vi.fn()} />);
+const props = () => ({ scale: 1, handleZoom: vi.fn(), onCenterCurrent: vi.fn() });
 
-    const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
-    const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
-    expect(zoomIn).toBeInTheDocument();
-    expect(zoomOut).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Center current' })).not.toBeInTheDocument();
+describe('TreeZoomControls', () => {
+  it('exposes only zoom and selection controls', () => {
+    render(<TreeZoomControls {...props()} scale={1.3} />);
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Center current' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
   });
 
-  it('calls handleZoom with in and out directions', () => {
-    const handleZoom = vi.fn();
+  it('dispatches each camera action independently', () => {
+    const callbacks = props();
 
-    render(<TreeZoomControls handleZoom={handleZoom} />);
-
+    render(<TreeZoomControls {...callbacks} />);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-
-    expect(handleZoom).toHaveBeenCalledTimes(2);
-    expect(handleZoom).toHaveBeenNthCalledWith(1, 'in');
-    expect(handleZoom).toHaveBeenNthCalledWith(2, 'out');
+    fireEvent.click(screen.getByRole('button', { name: 'Center current' }));
+    expect(callbacks.handleZoom.mock.calls).toEqual([['in'], ['out']]);
+    expect(callbacks.onCenterCurrent).toHaveBeenCalledOnce();
   });
 
-  it('renders and calls Center current when provided', () => {
-    const onCenterCurrent = vi.fn();
+  it('disables zoom at each scale limit', () => {
+    const callbacks = props();
+    const { rerender } = render(<TreeZoomControls {...callbacks} scale={4} />);
 
-    render(<TreeZoomControls handleZoom={vi.fn()} onCenterCurrent={onCenterCurrent} />);
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Center current' }));
-
-    expect(onCenterCurrent).toHaveBeenCalledTimes(1);
+    rerender(<TreeZoomControls {...callbacks} scale={0.5} />);
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
   });
 });

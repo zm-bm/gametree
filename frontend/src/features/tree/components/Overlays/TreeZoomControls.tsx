@@ -1,31 +1,62 @@
-import { useCallback } from 'react';
+import { memo, useCallback, type Ref } from 'react';
 import { FaCrosshairs, FaMinus, FaPlus } from 'react-icons/fa';
+import { MAX_ZOOM_SCALE, MIN_ZOOM_SCALE } from '@/features/tree/lib/zoomConfig';
+import './TreeZoomControls.css';
 
-const buttonClass = 'focus:outline-none gt-treeview-hoverable';
-const iconClass = 'h-4 w-4 m-2';
+const buttonClass =
+  'inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--gt-accent)] gt-treeview-hoverable';
+const iconClass = 'h-4 w-4';
 
-export interface TreeZoomControlsProps {
+interface TreeZoomControlsProps {
   handleZoom: (direction: 'in' | 'out') => void;
-  onCenterCurrent?: () => void;
+  onCenterCurrent: () => void;
+  scale: number;
+  centerButtonRef?: Ref<HTMLButtonElement>;
 }
 
-export const TreeZoomControls = ({ handleZoom, onCenterCurrent }: TreeZoomControlsProps) => {
+export const TreeZoomControls = memo(function TreeZoomControls({
+  handleZoom,
+  onCenterCurrent,
+  scale,
+  centerButtonRef,
+}: TreeZoomControlsProps) {
   const zoomIn = useCallback(() => handleZoom('in'), [handleZoom]);
   const zoomOut = useCallback(() => handleZoom('out'), [handleZoom]);
 
   return (
-    <div className="gt-tree-panel gt-divide-surface flex flex-col gap-1">
-      <button className={buttonClass} onClick={zoomIn} aria-label="Zoom in">
-        <FaPlus className={iconClass} />
+    <div className="gt-camera-controls" role="group" aria-label="Tree view controls">
+      <button
+        ref={centerButtonRef}
+        type="button"
+        className={`${buttonClass} gt-tree-panel`}
+        onClick={onCenterCurrent}
+        aria-label="Center current"
+        title="Center current position"
+      >
+        <FaCrosshairs className={iconClass} />
       </button>
-      <button className={buttonClass} onClick={zoomOut} aria-label="Zoom out">
-        <FaMinus className={iconClass} />
-      </button>
-      {onCenterCurrent ? (
-        <button className={buttonClass} onClick={onCenterCurrent} aria-label="Center current">
-          <FaCrosshairs className={iconClass} />
+      <div className="gt-zoom-controls">
+        <button
+          type="button"
+          className={`${buttonClass} gt-tree-panel`}
+          onClick={zoomIn}
+          disabled={scale >= MAX_ZOOM_SCALE}
+          aria-label="Zoom in"
+          title="Zoom in"
+        >
+          <FaPlus className={iconClass} />
         </button>
-      ) : null}
+        <button
+          type="button"
+          className={`${buttonClass} gt-tree-panel`}
+          onClick={zoomOut}
+          disabled={scale <= MIN_ZOOM_SCALE}
+          aria-label="Zoom out"
+          title="Zoom out"
+        >
+          <FaMinus className={iconClass} />
+        </button>
+      </div>
     </div>
   );
-};
+});
