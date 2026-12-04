@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UseSpringProps } from 'react-spring';
 
-import { createTestHierarchyPointNode } from '@/test/treeFixtures';
+import { createTestHierarchyPointNode } from '@/test/hierarchyFixtures';
 
 type SpringLifecycleConfig = Pick<UseSpringProps<{ t: number }>, 'onChange' | 'onRest'>;
 type SpringOnChange = (args: { value: { t?: number } }) => void;

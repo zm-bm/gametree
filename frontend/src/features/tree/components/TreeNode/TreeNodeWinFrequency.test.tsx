@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { HierarchyPointNode } from '@visx/hierarchy/lib/types';
 
-import { createTestTreeViewNode } from '@/test/treeFixtures';
+import { createTestTreeViewNode } from '@/test/hierarchyFixtures';
 import type { TreeViewNode } from '@/types';
 
 import { TreeNodeWinFrequency } from './TreeNodeWinFrequency';

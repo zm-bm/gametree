@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTestMove, createTestTreeStoreNode } from '@/test/treeFixtures';
+import { createTestMove, createTestTreeStoreNode } from '@/test/hierarchyFixtures';
 
 import type { TreeStore } from "@/types";
 import {

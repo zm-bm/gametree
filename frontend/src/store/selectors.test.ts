@@ -18,7 +18,7 @@ import {
   selectTreeRoot,
 } from './selectors';
 import { setupTestStore, TestPreloadedState } from '@/test/renderWithProviders';
-import { createTestTreeViewNode } from '@/test/treeFixtures';
+import { createTestTreeViewNode } from '@/test/hierarchyFixtures';
 
 function makeState(overrides: TestPreloadedState = {}) {
   return setupTestStore({

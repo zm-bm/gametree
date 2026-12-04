@@ -6,7 +6,7 @@ import {
   createTestHierarchyPointNode,
   createTestTreeStoreNode,
   renderTreeViewWithContexts,
-} from '@/test/treeFixtures';
+} from '@/test/hierarchyFixtures';
 import { TreeNode } from './TreeNode';
 
 const treeNodeButtonsMock = vi.fn((_: unknown) => <g data-testid="tree-node-buttons" />);

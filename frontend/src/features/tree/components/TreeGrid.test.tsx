@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderTreeViewWithContexts } from '@/test/treeFixtures';
+import { renderTreeViewWithContexts } from '@/test/hierarchyFixtures';
 import { TreeGrid } from './TreeGrid';
 
 describe('TreeGrid', () => {

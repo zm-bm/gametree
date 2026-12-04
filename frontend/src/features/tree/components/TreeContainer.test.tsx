@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { HierarchyNode } from '@visx/hierarchy/lib/types';
 
 import { TreeViewNode } from '@/types';
-import { renderTreeViewWithContexts } from '@/test/treeFixtures';
+import { renderTreeViewWithContexts } from '@/test/hierarchyFixtures';
 import { treeSeparation } from '../lib/treeSeparation';
 import { TreeContainer } from './TreeContainer';
 import type { TreeContentsProps } from './TreeContents';

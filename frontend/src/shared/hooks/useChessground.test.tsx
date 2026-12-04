@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AppStore } from '@/store';
 import { nav, ui } from '@/store/slices';
 import { setupTestStore } from '@/test/renderWithProviders';
-import { createTestMove, createTestTreeStoreNode } from '@/test/treeFixtures';
+import { createTestMove, createTestTreeStoreNode } from '@/test/hierarchyFixtures';
 
 import { useBoardDisplay, useChessState, useChessgroundConfig } from './useChessground';
 

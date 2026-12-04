@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createTestTreeStoreNode,
   createTestTreeViewNode,
-} from '@/test/treeFixtures';
+} from '@/test/hierarchyFixtures';
 
 import { getNodeWinScore, getTreeLinkFrequency, sourceGameCount, toNodeStats } from './stats';
 

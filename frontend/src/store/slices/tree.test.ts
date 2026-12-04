@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { OpeningTotals } from '@/types';
 import { getMoveFromPathId } from '@/shared/chess';
 import { setupTestStore } from '@/test/renderWithProviders';
-import { createTestTreeStoreNode } from '@/test/treeFixtures';
+import { createTestTreeStoreNode } from '@/test/hierarchyFixtures';
 import tree from './tree';
 
 const openingTotals: OpeningTotals = {

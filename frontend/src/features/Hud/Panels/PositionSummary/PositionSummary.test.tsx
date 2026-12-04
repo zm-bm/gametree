@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { TreeSource, TreeStoreNode } from "@/types";
-import { createTestNodeStats, createTestTreeStoreNode } from "@/test/treeFixtures";
+import { createTestNodeStats, createTestTreeStoreNode } from "@/test/hierarchyFixtures";
 
 const { mockUseOpeningEntry, mockDispatch, mockSetHover } = vi.hoisted(() => ({
   mockUseOpeningEntry: vi.fn(),

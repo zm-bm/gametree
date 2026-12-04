@@ -28,7 +28,7 @@ vi.mock('@/shared/tree/skeletonGate', () => ({
 import type { OpeningTotals, TreeStore } from '@/types';
 import { getFenFromPathId, getMoveFromPathId } from '@/shared/chess';
 import { setupTestStore } from '@/test/renderWithProviders';
-import { createTestTreeStoreNode } from '@/test/treeFixtures';
+import { createTestTreeStoreNode } from '@/test/hierarchyFixtures';
 import { openingsApi } from '@/store/openingsApi';
 import { ui } from '@/store/slices';
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 
 import type { TreeStore } from '@/types';
-import { createTestTreeStoreNode, createTestZoom, renderTreeViewWithContexts } from '@/test/treeFixtures';
+import { createTestTreeStoreNode, createTestZoom, renderTreeViewWithContexts } from '@/test/hierarchyFixtures';
 import { TreeScene } from './TreeScene';
 import { TreeMinimapProps, TreeOverlayProps, TreeZoomControlsProps } from './Overlays';
 import type { TreeContainerProps } from './TreeContainer';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTestMove } from '@/test/treeFixtures';
+import { createTestMove } from '@/test/hierarchyFixtures';
 import nav from './nav';
 
 describe('nav slice', () => {

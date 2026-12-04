@@ -4,7 +4,7 @@ import { HierarchyPointNode } from 'd3-hierarchy';
 
 import { TreeViewNode } from '@/types';
 
-import { createTestHierarchyPointNode, renderTreeViewWithContexts } from '@/test/treeFixtures';
+import { createTestHierarchyPointNode, renderTreeViewWithContexts } from '@/test/hierarchyFixtures';
 import { TreeContents } from './TreeContents';
 import type { TreeLinkProps } from './TreeLink';
 import type { TreeNodeProps } from './TreeNode';

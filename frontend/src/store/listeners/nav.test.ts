@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { getFenFromPathId, getMoveFromPathId } from '@/shared/chess';
 import type { Id, SourceStats, TreeStore } from '@/types';
 import { setupTestStore } from '@/test/renderWithProviders';
-import { createTestTreeStoreNode } from '@/test/treeFixtures';
+import { createTestTreeStoreNode } from '@/test/hierarchyFixtures';
 import { nav } from '@/store/slices';
 
 const toStats = (total: number): SourceStats => ({
