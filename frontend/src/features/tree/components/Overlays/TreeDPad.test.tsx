@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react';
 
 import { setupStore } from '@/store';
 import { nav } from '@/store/slices';
-import { renderWithProviders } from '@/test/renderWithProviders';
+import { renderWithProviders } from '@/test/renderLegacyApp';
 
 import { TreeDPad } from './TreeDPad';
 

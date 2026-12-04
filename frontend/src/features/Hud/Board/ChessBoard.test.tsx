@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Config } from 'chessground/config';
 import { screen } from '@testing-library/react';
 
-import { renderWithProviders } from '@/test/renderWithProviders';
+import { renderWithProviders } from '@/test/renderLegacyApp';
 import ChessBoard from './ChessBoard';
 import { BoardProps } from '@/shared/ui/Board/Board';
 

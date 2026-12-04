@@ -8,7 +8,7 @@ vi.mock('@/shared/sound', () => ({
   playMoveSound: playMoveSoundMock,
 }));
 
-import { setupTestStore } from '@/test/renderWithProviders';
+import { setupTestStore } from '@/test/renderLegacyApp';
 import { ui } from '@/store/slices';
 
 describe('ui listener', () => {

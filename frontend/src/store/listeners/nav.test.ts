@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getFenFromPathId, getMoveFromPathId } from '@/shared/chess';
 import type { Id, SourceStats, TreeStore } from '@/types';
-import { setupTestStore } from '@/test/renderWithProviders';
+import { setupTestStore } from '@/test/renderLegacyApp';
 import { createTestTreeStoreNode } from '@/test/hierarchyFixtures';
 import { nav } from '@/store/slices';
 

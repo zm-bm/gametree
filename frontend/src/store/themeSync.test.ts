@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { setupTestStore } from '@/test/renderWithProviders';
+import { setupTestStore } from '@/test/renderLegacyApp';
 import { initializeThemeSync } from './themeSync';
 
 describe('initializeThemeSync', () => {

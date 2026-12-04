@@ -3,8 +3,8 @@ import type { HierarchyPointNode } from '@visx/hierarchy/lib/types';
 import type { ReactElement } from 'react';
 
 import { Move, NodeStats, SourceStats, TreeSource, TreeStoreNode, TreeViewNode, TreeZoom } from '@/types';
-import { renderWithProviders } from '@/test/renderWithProviders';
-import type { RenderOptionsWithStore } from '@/test/renderWithProviders';
+import { renderWithProviders } from '@/test/renderLegacyApp';
+import type { RenderOptionsWithStore } from '@/test/renderLegacyApp';
 import { TreeDimensionsContext, ZoomContext } from '@/features/tree/context';
 
 type TreeDimensionsValue = React.ContextType<typeof TreeDimensionsContext>;

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent } from '@testing-library/react';
 
 import { nav } from '@/store/slices';
-import { renderWithProviders, setupTestStore } from '@/test/renderWithProviders';
+import { renderWithProviders, setupTestStore } from '@/test/renderLegacyApp';
 
 import { PromotionPiece, type PromotionPieceProps } from './PromotionPiece';
 

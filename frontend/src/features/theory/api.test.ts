@@ -2,7 +2,7 @@ import { jsonResponse } from '@/test/http';
 import { describe, expect, it, vi } from 'vitest';
 
 import { theoryApi } from '@/features/theory/api';
-import { setupTestStore as setupStore } from '@/test/renderWithProviders';
+import { setupTestStore as setupStore } from '@/test/renderLegacyApp';
 
 const getRequestUrl = (request: RequestInfo | URL): URL => {
   if (request instanceof Request) {

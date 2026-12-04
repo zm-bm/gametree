@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { setupTestStore } from '@/test/renderWithProviders';
+import { setupTestStore } from '@/test/renderLegacyApp';
 import ui from './ui';
 
 describe('ui slice', () => {

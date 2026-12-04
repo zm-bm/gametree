@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { OpeningTotals } from '@/types';
 import { getMoveFromPathId } from '@/shared/chess';
-import { setupTestStore } from '@/test/renderWithProviders';
+import { setupTestStore } from '@/test/renderLegacyApp';
 import { createTestTreeStoreNode } from '@/test/hierarchyFixtures';
 import tree from './tree';
 

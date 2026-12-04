@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 
 import type { ChessBoardProps } from '@/features/Hud/Board/ChessBoard';
-import { renderWithProviders } from '@/test/renderWithProviders';
+import { renderWithProviders } from '@/test/renderLegacyApp';
 
 import BoardHud from './BoardHud';
 

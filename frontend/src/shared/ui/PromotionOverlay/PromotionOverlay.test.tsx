@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithProviders } from '@/test/renderWithProviders';
+import { renderWithProviders } from '@/test/renderLegacyApp';
 import PromotionOverlay from './PromotionOverlay';
 import type { PromotionPieceProps } from './PromotionPiece';
 

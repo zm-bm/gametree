@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 
-import { renderWithProviders } from '@/test/renderWithProviders';
+import { renderWithProviders } from '@/test/renderLegacyApp';
 import App from './App';
 
 const { boardHudMock, treeCanvasMock, useKeyboardActionsMock } = vi.hoisted(() => ({

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 
 import { createTestHierarchyPointNode } from '@/test/hierarchyFixtures';
-import { renderWithProviders } from '@/test/renderWithProviders';
+import { renderWithProviders } from '@/test/renderLegacyApp';
 
 import { TreeNodeMoveFrequency } from './TreeNodeMoveFrequency';
 

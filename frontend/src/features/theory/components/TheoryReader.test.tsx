@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { theoryApi } from '@/features/theory/api';
 import type { TheoryLookupResult, TheorySnippet } from '@/features/theory/types';
 import { ui } from '@/store/slices';
-import { renderWithProviders, setupTestStore } from '@/test/renderWithProviders';
+import { renderWithProviders, setupTestStore } from '@/test/renderLegacyApp';
 import { deferred, jsonResponse } from '@/test/http';
 import TheoryReader from './TheoryReader';
 

@@ -12,7 +12,7 @@ vi.mock('@/worker', () => ({
   initializeEngine: initializeEngineMock,
 }));
 
-import { setupTestStore } from '@/test/renderWithProviders';
+import { setupTestStore } from '@/test/renderLegacyApp';
 import { engine, ui } from '@/store/slices';
 
 const makeEngineOutput = () => ({

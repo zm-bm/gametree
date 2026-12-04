@@ -3,14 +3,14 @@ import { screen } from '@testing-library/react';
 import { Chessground } from 'chessground';
 import { Config } from 'chessground/config';
 
-import { renderWithProviders } from '@/test/renderWithProviders';
+import { renderWithProviders } from '@/test/renderLegacyApp';
 import Board from './Board';
 import type { PromotionOverlayProps } from '../PromotionOverlay/PromotionOverlay';
 
 const setMock = vi.fn();
 
 vi.mock('chessground', () => ({
-  Chessground: vi.fn().mockImplementation(() => ({
+  Chessground: vi.fn(() => ({
     set: setMock,
   })),
 }));
