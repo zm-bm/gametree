@@ -1,34 +1,28 @@
 # Gametree
 
-Explore chess openings as an interactive move tree.
+Explore chess openings as an interactive move tree. Compare recorded results,
+play through variations, and open Stockfish analysis or Wikibooks notes.
 
-## Layout
+[Live demo](https://gametree.zmbm.dev)
 
-- `frontend/` is the React/Vite chess tree app.
-- `backend/` is the FastAPI + RocksDB API.
-- `infra/` is Terraform for the AWS pieces Gametree owns.
-- `scripts/` has the repo-level commands used for setup and deploys.
+![Chessboard and next-move statistics beside an interactive opening tree.](docs/images/gametree-desktop.png)
+
+Screenshot from this branch; the live site may show an earlier version.
+
+Edge width shows move frequency. Color shows White win percentage minus Black win
+percentage, with draws included in the totals. These are recorded results, not
+predictions; sample size and the selected dataset matter.
 
 ## Development
-
-Start everything with Docker Compose:
 
 ```bash
 docker compose up --build
 ```
 
-If another app is already using Vite's default port, override it:
+The frontend runs at `http://localhost:5173` and the API at `http://localhost:8080`.
+Use `FRONTEND_PORT=5174 docker compose up --build` if port 5173 is taken.
 
-```bash
-FRONTEND_PORT=5174 docker compose up --build
-```
-
-Services:
-
-- `frontend` on `http://localhost:5173`
-- `backend` on `http://localhost:8080`
-
-Run just the frontend on your host:
+To run the frontend on your host with the backend already running:
 
 ```bash
 cd frontend
@@ -36,60 +30,24 @@ npm ci
 npm run dev
 ```
 
-The frontend proxies `/api/*` to `http://localhost:8080` in local host
-development. In Docker Compose, it proxies to the `backend` service.
-
-Backend commands:
-
-```bash
-cd backend
-make install
-make test
-make run-dev BUILD=1
-```
-
-## Scripts
-
-Bootstrap backend dev dependencies:
-
-```bash
-./scripts/bootstrap.sh
-```
-
-Deploy the backend image and API Terraform stack:
-
-```bash
-./scripts/backend-deploy.sh
-```
-
-Deploy the frontend to S3/CloudFront:
-
-```bash
-./scripts/deploy-frontend.sh
-```
-
 ## Checks
-
-Frontend:
 
 ```bash
 cd frontend
-npm test -- --run
+npm run test:single
 npm run build
+npm run lint
+npm run test:browser
 ```
 
-Backend:
+Backend tests: `cd backend && make test`.
 
-```bash
-cd backend
-make test
-```
+## Project Layout
 
-## Docs
-
-- [frontend/README.md](frontend/README.md): frontend app overview and commands.
-- [backend/README.md](backend/README.md): backend service overview and commands.
-- [infra/README.md](infra/README.md): Terraform layout and deploy notes.
+- [frontend/](frontend/README.md) — React/Vite app, architecture, and test commands.
+- [backend/](backend/README.md) — FastAPI, RocksDB, and game-data ingestion.
+- [infra/](infra/README.md) — AWS infrastructure and deployment notes.
+- [scripts/](scripts/) — Setup and deployment scripts.
 
 ## License
 
