@@ -6,7 +6,9 @@ import {
   selectCurrentId,
   selectTreeNodeMap,
   selectTreeSource,
+  selectWinGapBaseline,
 } from '@/features/exploration/selectors';
+import { treeOutcomeEncoding } from '@/features/tree/lib/outcomeEncoding';
 import { treeEdgeWidth, treeNodeGeometry } from '@/features/tree/lib/treeMetrics';
 import { useTreeHoverPreview } from '@/features/tree/hooks/useTreeHoverPreview';
 import type { TreeLayoutLink } from '@/features/tree/types';
@@ -19,10 +21,16 @@ interface TreeLinkProps {
 export const TreeLink = memo(function TreeLink({ link, scale }: TreeLinkProps) {
   const preview = useTreeHoverPreview(link.target.id);
   const source = useAppSelector(selectTreeSource);
+  const baseline = useAppSelector(selectWinGapBaseline);
   const currentId = useAppSelector(selectCurrentId);
   const sourceNode = useAppSelector((state) => selectTreeNodeMap(state)[link.source.id]);
   const targetNode = useAppSelector((state) => selectTreeNodeMap(state)[link.target.id]);
   const moveStats = targetNode?.edgeStats[source];
+  const encoding = treeOutcomeEncoding(
+    baseline,
+    sourceNode?.childrenLoaded ? sourceNode.positionStats[source] : undefined,
+    moveStats,
+  );
   const frequency =
     sourceNode && targetNode ? getTreeLinkFrequency(sourceNode, targetNode, source) : 0;
   const width = treeEdgeWidth(frequency);
@@ -43,6 +51,9 @@ export const TreeLink = memo(function TreeLink({ link, scale }: TreeLinkProps) {
         strokeWidth={width + (onRoute ? 3 : 0.5)}
         strokeDasharray={moveStats?.total ? undefined : '3 3'}
       />
+      {encoding && (
+        <path data-outcome={encoding.points} d={path} stroke={encoding.color} strokeWidth={width} />
+      )}
       {/* Five screen pixels of tolerance on either side, even when zoomed out. */}
       <path
         data-edge-hover=""

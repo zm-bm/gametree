@@ -1,6 +1,7 @@
 import './TreeCanvas.css';
 import { Zoom } from '@visx/zoom';
 
+import { TreeEdgeLegend } from '@/features/tree/components/TreeEdgeLegend';
 import { TreeScene } from '@/features/tree/components/TreeScene';
 import { useMemo } from 'react';
 import { TreeDimensionsContext } from '@/features/tree/context/TreeDimensionsContext';
@@ -14,6 +15,9 @@ const TreeCanvas = () => {
 
   return (
     <section className="gt-map-region" aria-label="Chess tree">
+      <div className="gt-map-header">
+        <TreeEdgeLegend />
+      </div>
       <div ref={parentRef} className="gt-treeview-canvas">
         <TreeDimensionsContext.Provider value={dimensions}>
           <Zoom<SVGSVGElement> width={width} height={height} {...treeZoomConfig}>

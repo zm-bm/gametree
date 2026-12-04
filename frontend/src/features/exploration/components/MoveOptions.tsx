@@ -1,8 +1,9 @@
-import { useAppDispatch } from '@/app/hooks';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import type { MoveOptionsControls } from '../hooks/useMoveOptions';
 import { exploration } from '../model';
 import { gameSourceLabel } from '../lib/gameSource';
-import type { TreeSource } from '../types';
+import { selectWinGapBaseline } from '../selectors';
+import type { TreeSource, WinGapBaseline } from '../types';
 import MoveFilters from './MoveFilters';
 import { FiChevronDown } from 'react-icons/fi';
 import './MoveOptions.css';
@@ -27,6 +28,7 @@ export function MoveOptionsButton({ options }: { options: MoveOptionsControls })
 
 export function MoveOptionsEditor({ options }: { options: MoveOptionsControls }) {
   const dispatch = useAppDispatch();
+  const baseline = useAppSelector(selectWinGapBaseline);
 
   return (
     options.expanded && (
@@ -50,6 +52,22 @@ export function MoveOptionsEditor({ options }: { options: MoveOptionsControls })
             </select>
           </label>
           <MoveFilters />
+          <label>
+            Color vs.
+            <select
+              value={baseline}
+              onChange={(event) =>
+                dispatch(
+                  exploration.actions.setWinGapBaseline(
+                    event.currentTarget.value as WinGapBaseline,
+                  ),
+                )
+              }
+            >
+              <option value="parent">Parent</option>
+              <option value="equal">Equal wins</option>
+            </select>
+          </label>
         </div>
       </div>
     )

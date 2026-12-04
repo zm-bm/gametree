@@ -2,7 +2,7 @@ import { test, expect, boot } from '../fixtures';
 import { boardLastMove, boardMove } from '../support/board';
 import { currentPath, moveOptions } from '../support/exploration';
 import { mockEngine } from '../support/engine';
-import { settleCamera } from '../support/tree';
+import { settleCamera, treeTransform } from '../support/tree';
 import { engineOpener, goToStart } from '../support/workspace';
 import type { Page } from '@playwright/test';
 
@@ -96,4 +96,160 @@ test('history and engine previews clear on dismissal/navigation without closing 
 
   await page.keyboard.press('Escape');
   await expect(engineOpener(page)).toBeFocused();
+});
+
+async function edgePoint(page: Page, id: string, outside = 0) {
+  return page
+    .locator(`[data-edge-target="${id}"] [data-edge-hover]`)
+    .evaluate((element, outside) => {
+      const path = element as SVGPathElement;
+      const matrix = path.getScreenCTM()!;
+
+      const distance = path.getTotalLength() / 2;
+      const point = path.getPointAtLength(distance).matrixTransform(matrix);
+
+      if (!outside) {
+        return { x: point.x, y: point.y };
+      }
+
+      // Offset from the colored stroke's boundary in screen pixels.
+      const color = path.parentElement!.querySelector('[data-outcome]')!;
+      const radius = (Number(color.getAttribute('stroke-width')) * matrix.a) / 2;
+      const offset = radius + outside;
+      const before = path.getPointAtLength(distance - 0.1).matrixTransform(matrix);
+      const after = path.getPointAtLength(distance + 0.1).matrixTransform(matrix);
+      const dx = after.x - before.x;
+      const dy = after.y - before.y;
+      const length = Math.hypot(dx, dy);
+
+      return { x: point.x + (offset * dy) / length, y: point.y - (offset * dx) / length };
+    }, outside);
+}
+
+test('tracing nodes and edges hands off previews without flashing the selected board', async ({
+  page,
+}) => {
+  await boot(page, { minimap: 'collapsed' });
+
+  for (const move of ['e4', 'e5', 'Nf3']) {
+    await page.getByRole('button', { name: new RegExp(`^Play ${move},`) }).click();
+  }
+
+  await goToStart(page);
+  await page.getByRole('button', { name: 'Center current', exact: true }).click();
+  await settleCamera(page);
+  await page.locator('.gt-tree-node[data-id="e2e4"]').hover();
+  await expect.poll(() => boardLastMove(page)).toEqual(['e2', 'e4']);
+
+  const watch = await page.evaluateHandle(() => {
+    const state = { lost: false };
+
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.cg-wrap square.last-move')) {
+        state.lost = true;
+      }
+    });
+
+    observer.observe(document.querySelector('.cg-wrap')!, { childList: true, subtree: true });
+
+    return { state, observer };
+  });
+
+  for (const [id, squares] of [
+    ['e2e4,e7e5', ['e5', 'e7']],
+    ['e2e4,e7e5,g1f3', ['f3', 'g1']],
+  ] as const) {
+    const point = await edgePoint(page, id);
+
+    await page.mouse.move(point.x, point.y, { steps: 6 });
+    await expect.poll(() => boardLastMove(page)).toEqual(squares);
+
+    // Stay on the edge longer than the previous node's exit grace period.
+    await page.waitForTimeout(350);
+    await expect.poll(() => boardLastMove(page)).toEqual(squares);
+
+    await page.locator(`.gt-tree-node[data-id="${id}"]`).hover();
+    await page.waitForTimeout(350);
+    await expect.poll(() => boardLastMove(page)).toEqual(squares);
+  }
+
+  expect(
+    await watch.evaluate(({ state, observer }) => {
+      observer.disconnect();
+
+      return state.lost;
+    }),
+  ).toBe(false);
+
+  await watch.dispose();
+  expect(await currentPath(page)).toBe('');
+
+  const canvas = (await page.locator('svg.touch-none').boundingBox())!;
+
+  await page.mouse.move(canvas.x + canvas.width - 20, canvas.y + 20);
+  await expect.poll(() => boardLastMove(page)).toEqual([]);
+  expect(await currentPath(page)).toBe('');
+});
+
+test('thin edge targets survive zoom-out, dismiss on Escape and board entry, and allow dragging', async ({
+  page,
+}) => {
+  await boot(page, { minimap: 'collapsed' });
+  await settleCamera(page);
+
+  for (const zoomed of [false, true]) {
+    if (zoomed) {
+      for (let press = 0; press < 3; press++) {
+        await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+      }
+
+      await settleCamera(page);
+    }
+
+    const point = await edgePoint(page, 'f2f4', 3);
+
+    expect(
+      await page.evaluate(
+        ({ x, y }) =>
+          document
+            .elementFromPoint(x, y)
+            ?.closest('[data-edge-target]')
+            ?.getAttribute('data-edge-target'),
+        point,
+      ),
+    ).toBe('f2f4');
+
+    await page.mouse.move(point.x, point.y);
+    await expect.poll(() => boardLastMove(page)).toEqual(['f2', 'f4']);
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(350);
+    await expect.poll(() => boardLastMove(page)).toEqual([]);
+  }
+
+  await page.locator('.cg-wrap').hover();
+
+  const point = await edgePoint(page, 'f2f4');
+
+  await page.mouse.move(point.x, point.y);
+  await expect.poll(() => boardLastMove(page)).toEqual(['f2', 'f4']);
+
+  await page.locator('.cg-wrap').hover();
+  await expect.poll(() => boardLastMove(page)).toEqual([]);
+
+  await page.mouse.move(point.x, point.y);
+  await expect.poll(() => boardLastMove(page)).toEqual(['f2', 'f4']);
+
+  const before = await treeTransform(page);
+
+  await page.mouse.down();
+  await expect.poll(() => boardLastMove(page)).toEqual([]);
+
+  await page.mouse.move(point.x + 70, point.y + 25, { steps: 12 });
+  await page.waitForTimeout(350);
+  await expect.poll(() => boardLastMove(page)).toEqual([]);
+
+  await page.mouse.up();
+  await expect.poll(() => treeTransform(page)).not.toBe(before);
+  expect(await currentPath(page)).toBe('');
 });
