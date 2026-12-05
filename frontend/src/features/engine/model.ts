@@ -7,6 +7,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 interface EngineState {
   paused: boolean;
+  complete: boolean;
   request: EngineSearch | null;
   output: EngineOutput | null;
   error: string | null;
@@ -14,6 +15,7 @@ interface EngineState {
 
 const initialState: EngineState = {
   paused: false,
+  complete: false,
   request: null,
   output: null,
   error: null,
@@ -28,12 +30,21 @@ export const engine = createSlice({
     },
 
     searchRequested(state, action: PayloadAction<EngineSearch>) {
+      state.complete = false;
       state.request = action.payload;
       state.output = null;
       state.error = null;
     },
 
+    searchCompleted(state, action: PayloadAction<EngineSearch>) {
+      if (state.request?.id === action.payload.id && state.request.fen === action.payload.fen) {
+        state.complete = true;
+        state.request = null;
+      }
+    },
+
     searchStopped(state) {
+      state.complete = false;
       state.request = null;
     },
 
@@ -48,6 +59,7 @@ export const engine = createSlice({
     },
 
     reportError(state, action: PayloadAction<string>) {
+      state.complete = false;
       state.error = action.payload;
       state.paused = true;
       state.request = null;
@@ -56,6 +68,7 @@ export const engine = createSlice({
 
   extraReducers: (builder) => {
     builder.addCase(positionSelected, (state) => {
+      state.complete = false;
       state.output = null;
       state.request = null;
     });

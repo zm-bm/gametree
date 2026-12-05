@@ -5,6 +5,7 @@ export interface EngineSearch {
 
 export interface EngineObserver {
   output: (request: EngineSearch, line: string) => void;
+  complete: (request: EngineSearch) => void;
   error: (message: string) => void;
 }
 
@@ -93,8 +94,9 @@ export function createEngineClient(
       activeSearch = null;
       stopping = false;
 
-      if (requestedSearch?.id === finishedSearch?.id) {
+      if (finishedSearch && requestedSearch?.id === finishedSearch.id) {
         requestedSearch = null;
+        observers.forEach((observer) => observer.complete(finishedSearch));
       }
 
       startRequestedSearch();

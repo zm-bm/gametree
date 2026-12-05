@@ -16,6 +16,7 @@ export default function EngineView({ compact = false }: { compact?: boolean }) {
   const dispatch = useAppDispatch();
   const terminal = useAppSelector(selectTerminalPosition);
   const running = useAppSelector(selectEngineRunning);
+  const complete = useAppSelector((state) => state.engine.complete);
   const error = useAppSelector((state) => state.engine.error);
   const current = useAppSelector(selectEngineOutput);
   const fen = useAppSelector(selectCurrentFen);
@@ -24,7 +25,7 @@ export default function EngineView({ compact = false }: { compact?: boolean }) {
 
   const evaluation = current ? formatEngineEval(current, sideToMove, navigator.language) : '';
   const score = evaluation === '-' ? '' : evaluation;
-  const pausedLine = !running && !error && !terminal && Boolean(current?.pv?.length);
+  const pausedLine = !running && !complete && !error && !terminal && Boolean(current?.pv?.length);
 
   let status = '';
 
@@ -32,7 +33,7 @@ export default function EngineView({ compact = false }: { compact?: boolean }) {
     status = terminal;
   } else if (error) {
     status = 'Analysis unavailable';
-  } else if (!running && !pausedLine) {
+  } else if (!running && !complete && !pausedLine) {
     status = 'Paused';
   } else if (running && !current) {
     status = 'Analyzing…';
@@ -73,7 +74,11 @@ export default function EngineView({ compact = false }: { compact?: boolean }) {
 
   return (
     <>
-      <header className="gt-engine-header" data-compact={compact}>
+      <header
+        className="gt-engine-header"
+        data-compact={compact}
+        data-complete={complete || undefined}
+      >
         <div className="gt-engine-eval" title={explanation}>
           <span className="gt-engine-header-score" data-testid="engine-header-score">
             {score || '—'}
@@ -90,7 +95,12 @@ export default function EngineView({ compact = false }: { compact?: boolean }) {
           </div>
         )}
 
-        {!terminal && (
+        {complete && (
+          <span className="gt-engine-control-status" role="status">
+            Complete
+          </span>
+        )}
+        {!terminal && !complete && (
           <div className="gt-engine-actions">
             {pausedLine && !compact && (
               <span className="gt-engine-control-status" role="status">

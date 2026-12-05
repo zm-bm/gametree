@@ -165,6 +165,9 @@
   padding: 0 0 0 8px;
   border-left: 1px solid var(--gt-inspector-divider);
 }
+.gt-engine-header[data-compact='true'][data-complete] .gt-engine-depth {
+  display: flex;
+}
 @container engine-analysis (min-width: 480px) {
   .gt-engine-header[data-compact='true'] .gt-engine-depth {
     display: flex;
