@@ -1,4 +1,5 @@
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { selectEngineSuggestionId } from '@/features/engine/selectors';
 import { DEFAULT_POSITION } from 'chess.js';
 import { memo } from 'react';
 
@@ -36,6 +37,7 @@ export const TreeNode = memo(function TreeNode({ node, tabIndex = -1 }: TreeNode
   const dispatch = useAppDispatch();
   const preview = useTreeHoverPreview(id);
   const select = () => dispatch(navigateToId(id));
+  const suggested = useAppSelector((state) => selectEngineSuggestionId(state) === id);
   const selected = currentId === id;
   const ancestor = isProperAncestor(id, currentId);
   const onRoute = selected || ancestor;
@@ -58,13 +60,17 @@ export const TreeNode = memo(function TreeNode({ node, tabIndex = -1 }: TreeNode
         data-move={move?.lan || ''}
         data-id={id}
         data-current={selected || undefined}
+        data-engine-suggestion={suggested || undefined}
         data-on-route={onRoute || undefined}
         data-continuation={continuation.kind ?? undefined}
         role="button"
         tabIndex={tabIndex}
         className="gt-tree-node"
         aria-label={`Explore ${move?.san ?? 'starting position'}`}
-        aria-description={continuation.description}
+        aria-description={
+          [suggested && 'Engine suggestion.', continuation.description].filter(Boolean).join(' ') ||
+          undefined
+        }
         aria-current={selected ? 'step' : undefined}
         aria-busy={continuation.busy || undefined}
         aria-expanded={disclosure ? !folded : undefined}
@@ -75,6 +81,7 @@ export const TreeNode = memo(function TreeNode({ node, tabIndex = -1 }: TreeNode
           }
         }}
       >
+        {suggested && <title>Engine suggestion</title>}
         <rect {...treeNodeHitBox(move?.san)} fill="transparent" />
         <rect
           className="gt-tree-node-face"

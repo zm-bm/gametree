@@ -470,3 +470,52 @@ for (const width of [320, 1280]) {
     });
   });
 }
+
+test('keeps completed analysis and its tree suggestion together when revisiting a position', async ({
+  page,
+}) => {
+  await mockEngine(page, { line: null });
+  await boot(page);
+  await engineOpener(page).click();
+  await expect
+    .poll(() => page.evaluate(() => window.engineCommands.includes('go depth 30')))
+    .toBe(true);
+  const emit = (line: string) => page.evaluate((line) => window.emitEngineLine(line), line);
+  const marker = page.locator('.gt-tree-node[data-engine-suggestion]');
+  const score = page.getByTestId('engine-header-score');
+  const pane = page.getByRole('complementary', { name: 'Engine', exact: true });
+  const treePosition = page.getByRole('button', { name: 'Explore e4', exact: true });
+  const face = treePosition.locator('.gt-tree-node-face');
+  await emit('info depth 10 score cp 40 pv e2e4 e7e5');
+  await expect(marker).toHaveAttribute('data-id', 'e2e4');
+  await expect(treePosition).toHaveAccessibleDescription(/Engine suggestion/);
+  await expect(face).toHaveCSS('stroke-dasharray', '4px, 2px');
+
+  await emit('info depth 15 score cp 45 pv a2a3');
+  await expect(marker).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Explore a3', exact: true })).toHaveCount(0);
+
+  await emit('info depth 30 score cp 55 pv d2d4 d7d5');
+  await emit('bestmove d2d4');
+  await expect(pane.getByRole('status')).toHaveText('Complete');
+  await expect(pane.getByRole('button', { name: 'Pause analysis' })).toHaveCount(0);
+  await expect(marker).toHaveAttribute('data-id', 'd2d4');
+  await expect(score).toHaveText('+0.55');
+  await expect(pane.locator('.gt-engine-depth')).toHaveText('depth30');
+
+  await treePosition.click();
+  await expect(marker).toHaveCount(0);
+  await expect(score).toHaveText('—');
+  await emit('info depth 8 score cp 20 pv e7e5');
+  await expect(marker).toHaveAttribute('data-id', 'e2e4,e7e5');
+  await page.getByRole('button', { name: 'Explore starting position', exact: true }).click();
+  await expect(score).toHaveText('+0.55');
+  await expect(marker).toHaveAttribute('data-id', 'd2d4');
+  await expect(pane.getByRole('button', { name: 'Pause analysis' })).toBeVisible();
+  await emit('info depth 8 score cp 10 pv e2e4');
+  await expect(score).toHaveText('+0.55');
+  await expect(marker).toHaveAttribute('data-id', 'd2d4');
+
+  await engineOpener(page).click();
+  await expect(marker).toHaveCount(0);
+});
