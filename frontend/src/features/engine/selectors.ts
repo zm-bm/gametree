@@ -1,9 +1,24 @@
-import { selectTerminalPosition } from '@/features/exploration/selectors';
+import { createSelector } from '@reduxjs/toolkit';
+import { getChildPathId } from '@/features/exploration/lib/path';
+import {
+  selectCurrentFen,
+  selectCurrentId,
+  selectTerminalPosition,
+} from '@/features/exploration/selectors';
 import type { RootState } from '@/app/store';
 import { selectEngineOpen } from '@/features/workspace/selectors';
 
-export const selectEngineRunning = (state: RootState) =>
+export const selectEngineEnabled = (state: RootState) =>
   selectEngineOpen(state) && !state.engine.paused && !selectTerminalPosition(state);
-// Navigation and new searches clear output atomically; pausing retains that result.
+export const selectEngineRunning = (state: RootState) =>
+  selectEngineEnabled(state) && !state.engine.complete;
+
 export const selectEngineOutput = (state: RootState) =>
-  selectEngineOpen(state) && !state.engine.error ? state.engine.output : null;
+  selectEngineOpen(state) && !state.engine.error
+    ? (state.engine.evaluations[selectCurrentFen(state)] ?? null)
+    : null;
+
+export const selectEngineSuggestionId = createSelector(
+  [selectCurrentId, (state: RootState) => selectEngineOutput(state)?.pv?.[0]],
+  (parentId, lan) => (lan ? getChildPathId(parentId, { lan }) : null),
+);

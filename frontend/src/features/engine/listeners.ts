@@ -1,7 +1,7 @@
 import type { AppServices } from '@/app/services';
 import type { AppDispatch, AppStartListening } from '@/app/store';
 import { engine } from '@/features/engine/model';
-import { selectEngineRunning } from '@/features/engine/selectors';
+import { selectEngineEnabled } from '@/features/engine/selectors';
 import { positionSelected } from '@/features/exploration/events';
 import { selectCurrentFen } from '@/features/exploration/selectors';
 
@@ -15,13 +15,13 @@ export function registerEngineListeners(
   startListening({
     predicate: (action, next, previous) =>
       positionSelected.match(action) ||
-      selectEngineRunning(next) !== selectEngineRunning(previous) ||
-      (selectEngineRunning(next) && engine.actions.setPaused.match(action) && !action.payload),
+      selectEngineEnabled(next) !== selectEngineEnabled(previous) ||
+      (selectEngineEnabled(next) && engine.actions.setPaused.match(action) && !action.payload),
 
     effect(_action, { getState, dispatch }) {
       const state = getState();
 
-      if (selectEngineRunning(state)) {
+      if (selectEngineEnabled(state)) {
         const request = {
           id: ++generation,
           fen: selectCurrentFen(state),
@@ -39,6 +39,7 @@ export function registerEngineListeners(
   return services.engine.subscribe({
     output: (request, line) =>
       dispatch(engine.actions.reportOutput({ requestId: request.id, fen: request.fen, line })),
+    complete: (request) => dispatch(engine.actions.searchCompleted(request)),
     error: (message) => dispatch(engine.actions.reportError(message)),
   });
 }

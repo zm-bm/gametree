@@ -26,7 +26,7 @@ async function setup() {
   const worker = new WorkerFake();
   const factory = vi.fn(() => worker);
   const client = createEngineClient(factory);
-  const observer = { output: vi.fn(), error: vi.fn() };
+  const observer = { output: vi.fn(), complete: vi.fn(), error: vi.fn() };
 
   client.subscribe(observer);
   expect(factory).not.toHaveBeenCalled();
@@ -83,18 +83,20 @@ describe('UCI engine client', () => {
 
     worker.emit('bestmove e2e4');
     expect(observer.output).toHaveBeenCalledTimes(2);
+    expect(observer.complete).not.toHaveBeenCalled();
     expect(worker.postMessage).toHaveBeenLastCalledWith('stop');
 
     client.dispose();
   });
 
-  it('does not restart completed searches on readiness messages', async () => {
-    const { worker, client } = await setup();
+  it('announces natural completion once and stays idle on readiness messages', async () => {
+    const { worker, client, observer } = await setup();
 
     worker.ready();
 
     worker.emit('bestmove e2e4');
     worker.emit('readyok');
+    expect(observer.complete).toHaveBeenCalledExactlyOnceWith(search(1));
     expect(
       worker.postMessage.mock.calls.filter(([command]) => command.startsWith('go ')),
     ).toHaveLength(1);
@@ -161,7 +163,7 @@ describe('UCI engine client', () => {
     const second = new WorkerFake();
     const factory = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
     const client = createEngineClient(factory);
-    const observer = { output: vi.fn(), error: vi.fn() };
+    const observer = { output: vi.fn(), complete: vi.fn(), error: vi.fn() };
 
     client.subscribe(observer);
     client.search(search(1));

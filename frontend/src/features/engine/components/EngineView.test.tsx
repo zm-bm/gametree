@@ -141,3 +141,26 @@ it('can pause a partial engine result before a suggested line arrives', () => {
   expect(screen.queryAllByRole('button', { name: /^Preview / })).toHaveLength(0);
   expect(screen.getByRole('button', { name: 'Resume analysis' })).toBeInTheDocument();
 });
+
+it.each([false, true])('shows the final line and depth on completion (compact=%s)', (compact) => {
+  const { store } = renderWithProviders(<EngineView compact={compact} />);
+  act(() => {
+    store.dispatch(workspace.actions.toggleEngine());
+  });
+  const request = store.getState().engine.request!;
+  act(() => {
+    store.dispatch(
+      engine.actions.reportOutput({
+        requestId: request.id,
+        fen: request.fen,
+        line: 'info depth 30 score cp 55 pv e2e4 e7e5',
+      }),
+    );
+    store.dispatch(engine.actions.searchCompleted(request));
+  });
+  expect(screen.getByRole('status')).toHaveTextContent('Complete');
+  expect(screen.getByText('30')).toBeInTheDocument();
+  expect(screen.getByTestId('engine-header-score')).toHaveTextContent('+0.55');
+  expect(screen.getByRole('button', { name: 'Preview 1. e4' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /analysis/i })).toBeNull();
+});

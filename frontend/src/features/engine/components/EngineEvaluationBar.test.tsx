@@ -1,3 +1,4 @@
+import { DEFAULT_POSITION } from 'chess.js';
 import { act, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { engine } from '../model';
@@ -10,7 +11,7 @@ describe('engine boundary evaluation', () => {
     const { store } = renderWithProviders(<EngineEvaluationBar />, {
       preloadedState: {
         workspace: { engineOpen: true },
-        engine: { output: { depth: 14, cp: 40, pv: [] } },
+        engine: { evaluations: { [DEFAULT_POSITION]: { depth: 14, cp: 40, pv: [] } } },
       },
     });
     const white = screen.getByTestId('engine-eval-bar-white');
@@ -36,7 +37,7 @@ describe('engine boundary evaluation', () => {
     expect(rail).toHaveAttribute('aria-hidden', 'true');
     expect(rail).toBeEmptyDOMElement();
     expect(screen.queryByRole('img')).toBeNull();
-    expect(store.getState().engine.output?.cp).toBe(40);
+    expect(store.getState().engine.evaluations[DEFAULT_POSITION]?.cp).toBe(40);
   });
 
   it.each([100000, -100000])(
@@ -45,7 +46,7 @@ describe('engine boundary evaluation', () => {
       renderWithProviders(<EngineEvaluationBar />, {
         preloadedState: {
           workspace: { engineOpen: true },
-          engine: { output: { depth: 18, cp, pv: [] } },
+          engine: { evaluations: { [DEFAULT_POSITION]: { depth: 18, cp, pv: [] } } },
         },
       });
       expect(

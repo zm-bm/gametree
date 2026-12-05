@@ -24,7 +24,12 @@
 .gt-tree-node:focus {
   outline: none;
 }
-.gt-tree-node:focus-visible > rect:nth-of-type(2) {
+
+.gt-tree-node[data-engine-suggestion] > .gt-tree-node-face {
+  stroke: var(--gt-text-primary);
+  stroke-width: 1.2;
+}
+.gt-tree-node:focus-visible > .gt-tree-node-face {
   stroke: var(--gt-current-node-border);
   stroke-width: 2.5;
 }
