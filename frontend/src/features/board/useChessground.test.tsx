@@ -235,14 +235,13 @@ it('shows only current visible analysis hints, retains paused hints, and suppres
     store.dispatch(workspace.actions.toggleEngine());
   });
 
-  expect(store.getState().engine.output).not.toBeNull();
   expect(config.drawable?.autoShapes).toEqual([]);
 
   act(() => {
     store.dispatch(workspace.actions.toggleEngine());
   });
 
-  expect(config.drawable?.autoShapes).toEqual([]);
+  expect(config.drawable?.autoShapes).toHaveLength(1);
 
   act(() => {
     report();

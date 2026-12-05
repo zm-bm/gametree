@@ -5,11 +5,13 @@ import { positionSelected } from '@/features/exploration/events';
 import { workspace } from '@/features/workspace/model';
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+export const ENGINE_CACHE_LIMIT = 128;
+
 interface EngineState {
   paused: boolean;
   complete: boolean;
   request: EngineSearch | null;
-  output: EngineOutput | null;
+  evaluations: Record<string, EngineOutput>;
   error: string | null;
 }
 
@@ -17,7 +19,7 @@ const initialState: EngineState = {
   paused: false,
   complete: false,
   request: null,
-  output: null,
+  evaluations: {},
   error: null,
 };
 
@@ -32,7 +34,6 @@ export const engine = createSlice({
     searchRequested(state, action: PayloadAction<EngineSearch>) {
       state.complete = false;
       state.request = action.payload;
-      state.output = null;
       state.error = null;
     },
 
@@ -49,13 +50,25 @@ export const engine = createSlice({
     },
 
     reportOutput(state, action: PayloadAction<{ requestId: number; fen: string; line: string }>) {
-      if (
-        !state.paused &&
-        state.request?.id === action.payload.requestId &&
-        state.request.fen === action.payload.fen
-      ) {
-        state.output = parseEngineOutput(action.payload.line);
+      const { requestId, fen, line } = action.payload;
+      if (state.paused || state.request?.id !== requestId || state.request.fen !== fen) {
+        return;
       }
+
+      const output = parseEngineOutput(line);
+      const previous = state.evaluations[fen];
+      if (previous && previous.depth > output.depth) {
+        return;
+      }
+
+      if (!previous) {
+        // FEN keys retain insertion order. Evict the oldest position when the cache fills.
+        const positions = Object.keys(state.evaluations);
+        if (positions.length >= ENGINE_CACHE_LIMIT) {
+          delete state.evaluations[positions[0]];
+        }
+      }
+      state.evaluations[fen] = output;
     },
 
     reportError(state, action: PayloadAction<string>) {
@@ -69,7 +82,6 @@ export const engine = createSlice({
   extraReducers: (builder) => {
     builder.addCase(positionSelected, (state) => {
       state.complete = false;
-      state.output = null;
       state.request = null;
     });
 
