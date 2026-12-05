@@ -96,7 +96,7 @@ export default function HelpReference() {
         <p>
           Engine analyzes the current position and suggests moves. Scores are measured in pawns:
           positive favors White, negative favors Black. M indicates mate in the shown number of
-          moves. A dashed outline marks the engine’s suggested move if it is visible in the tree.
+          moves. The engine icon marks the engine’s suggested move if it is visible in the tree.
           Pause stops analysis and keeps the current result visible.
         </p>
         <p>

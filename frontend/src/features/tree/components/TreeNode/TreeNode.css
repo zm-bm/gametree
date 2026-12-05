@@ -27,8 +27,7 @@
 
 .gt-tree-node[data-engine-suggestion] > .gt-tree-node-face {
   stroke: var(--gt-text-primary);
-  stroke-width: 1.8;
-  stroke-dasharray: 4 2;
+  stroke-width: 1.2;
 }
 .gt-tree-node:focus-visible > .gt-tree-node-face {
   stroke: var(--gt-current-node-border);

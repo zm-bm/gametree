@@ -485,18 +485,19 @@ test('keeps completed analysis and its tree suggestion together when revisiting 
   const score = page.getByTestId('engine-header-score');
   const pane = page.getByRole('complementary', { name: 'Engine', exact: true });
   const treePosition = page.getByRole('button', { name: 'Explore e4', exact: true });
-  const face = treePosition.locator('.gt-tree-node-face');
   await emit('info depth 10 score cp 40 pv e2e4 e7e5');
   await expect(marker).toHaveAttribute('data-id', 'e2e4');
   await expect(treePosition).toHaveAccessibleDescription(/Engine suggestion/);
-  await expect(face).toHaveCSS('stroke-dasharray', '4px, 2px');
+  await expect(treePosition.locator('.gt-tree-engine-mark')).toBeVisible();
 
   await emit('info depth 15 score cp 45 pv a2a3');
   await expect(marker).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Explore a3', exact: true })).toHaveCount(0);
 
   await emit('info depth 30 score cp 55 pv d2d4 d7d5');
+  await pane.getByRole('button', { name: 'Pause analysis' }).focus();
   await emit('bestmove d2d4');
+  await expect(pane).toBeFocused();
   await expect(pane.getByRole('status')).toHaveText('Complete');
   await expect(pane.getByRole('button', { name: 'Pause analysis' })).toHaveCount(0);
   await expect(marker).toHaveAttribute('data-id', 'd2d4');

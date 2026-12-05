@@ -2,6 +2,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { selectEngineSuggestionId } from '@/features/engine/selectors';
 import { DEFAULT_POSITION } from 'chess.js';
 import { memo } from 'react';
+import { FiCpu } from 'react-icons/fi';
 
 import {
   selectCurrentVisibleId,
@@ -95,6 +96,17 @@ export const TreeNode = memo(function TreeNode({ node, tabIndex = -1 }: TreeNode
           strokeWidth={onRoute ? 1.5 : 0.6}
           style={{ pointerEvents: 'none' }}
         />
+        {suggested && (
+          <g
+            className="gt-tree-engine-mark"
+            transform={`translate(${face.left - 4},${-height / 2 - 7})`}
+            aria-hidden="true"
+            pointerEvents="none"
+          >
+            <rect width={16} height={16} rx={3} fill="var(--gt-text-primary)" />
+            <FiCpu x={2} y={2} size={12} color="var(--gt-tree-node-fill)" />
+          </g>
+        )}
         {move ? (
           <text
             x={0}

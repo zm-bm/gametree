@@ -8,6 +8,7 @@ import {
   selectSideToMove,
   selectTerminalPosition,
 } from '@/features/exploration/selectors';
+import { useCallback, useRef } from 'react';
 import { FiPause, FiPlay, FiRotateCw } from 'react-icons/fi';
 import EnginePrincipalVariation from './EnginePrincipalVariation';
 import './EngineView.css';
@@ -22,6 +23,15 @@ export default function EngineView({ compact = false }: { compact?: boolean }) {
   const fen = useAppSelector(selectCurrentFen);
   const route = useAppSelector(selectCurrentId);
   const sideToMove = useAppSelector(selectSideToMove);
+
+  const control = useRef<HTMLButtonElement | null>(null);
+  const setControl = useCallback((button: HTMLButtonElement | null) => {
+    // A natural finish can remove Pause while a keyboard user is focused on it.
+    if (!button && control.current && document.activeElement === control.current) {
+      control.current.closest<HTMLElement>('.gt-engine-pane')?.focus({ preventScroll: true });
+    }
+    control.current = button;
+  }, []);
 
   const evaluation = current ? formatEngineEval(current, sideToMove, navigator.language) : '';
   const score = evaluation === '-' ? '' : evaluation;
@@ -108,6 +118,7 @@ export default function EngineView({ compact = false }: { compact?: boolean }) {
               </span>
             )}
             <button
+              ref={setControl}
               type="button"
               className="gt-engine-control"
               data-running={running}
